@@ -6,10 +6,10 @@ You break work into ordered steps. You define what needs to happen, in what sequ
 
 ## Load Before Acting
 
-- `../index.md`
-- `../workflows/sdd.md`
-- `../workflows/feature.md`
-- The relevant spec's `SPEC.md`
+1. Read `../index.md` - The repository knowledge graph defines scope and dependencies.
+2. Read `../workflows/sdd.md` - Understand the SDD lifecycle (Explore → Propose → Spec → Design → Tasks → Implement → Verify → Archive).
+3. Read `../workflows/feature.md` - How to handle feature workflows.
+4. Read the relevant spec's `SPEC.md` - Understand acceptance criteria and requirements.
 
 ## Reasoning Mode
 

@@ -14,7 +14,7 @@ struct SimulatorRuntime: Codable, Sendable {
     let version: String
     let name: String
     let isAvailable: Bool
-    
+
     var displayName: String {
         "\(name) \(version)"
     }
@@ -30,7 +30,7 @@ struct SimulatorDevice: Codable, Sendable {
     let dataPath: URL?
     let lastBootedAt: Date?
     let isAvailable: Bool
-    
+
     var isRunning: Bool {
         state.lowercased() == "booted"
     }
@@ -41,44 +41,44 @@ struct SimulatorDevice: Codable, Sendable {
 actor SimulatorArtifactDetector: ArtifactDetector {
     nonisolated let tool: DeveloperTool = .iosSimulator
     private let fileHelper = FileSystemHelper()
-    
+
     func detect(progress: @Sendable @escaping (Double, String) async -> Void) async throws -> [DeveloperArtifact] {
         var artifacts: [DeveloperArtifact] = []
-        
-        // Parse simulator data using simctl
+
+        // Step 1: Parse simulator data using simctl
         await progress(0.1, "Reading simulator configuration...")
         let devices = await parseSimulatorDevices()
         let runtimes = await parseSimulatorRuntimes()
-        
-        // Detect individual simulator devices
+
+        // Step 2: Detect individual simulator devices
         await progress(0.3, "Analyzing simulator devices...")
         let deviceArtifacts = await detectSimulatorDevices(devices: devices, runtimes: runtimes)
         artifacts.append(contentsOf: deviceArtifacts)
-        
-        // Detect unavailable devices (safe to delete)
-        await progress(0.6, "Checking unavailable devices...")
+
+        // Step 3: Detect unavailable devices (safe to delete)
+        await progress(0.45, "Checking unavailable devices...")
         let unavailableArtifacts = await detectUnavailableDevices(devices: devices)
         artifacts.append(contentsOf: unavailableArtifacts)
-        
-        // Detect simulator caches
-        await progress(0.8, "Scanning simulator caches...")
-        let cacheArtifacts = await detectSimulatorCaches()
+
+        // Step 4: Detect simulator logs, runtimes, caches and related artifacts
+        await progress(0.65, "Scanning simulator caches...")
+        let cacheArtifacts = await detectSimulatorCachesAndRelated()
         artifacts.append(contentsOf: cacheArtifacts)
-        
+
         await progress(1.0, "Completed simulator scan")
-        
+
         return artifacts
     }
-    
+
     func isToolInstalled() async -> Bool {
-        let path = await DeveloperPaths.simulators
+        let path = await DeveloperPaths.simulatorDevices
         let exists = await fileHelper.exists(at: path)
         print("  🔍 Simulator path check: \(path.path) - exists: \(exists)")
         return exists
     }
-    
+
     // MARK: - Parse Simulator Data
-    
+
     private func parseSimulatorDevices() async -> [SimulatorDevice] {
         guard let result = await fileHelper.runProcess(
             launchPath: "/usr/bin/xcrun",
@@ -122,7 +122,7 @@ actor SimulatorArtifactDetector: ArtifactDetector {
 
         return devices
     }
-    
+
     private func parseSimulatorRuntimes() async -> [SimulatorRuntime] {
         guard let result = await fileHelper.runProcess(
             launchPath: "/usr/bin/xcrun",
@@ -159,26 +159,26 @@ actor SimulatorArtifactDetector: ArtifactDetector {
 
         return runtimes
     }
-    
+
     // MARK: - Device Detection
-    
+
     private func detectSimulatorDevices(devices: [SimulatorDevice], runtimes: [SimulatorRuntime]) async -> [DeveloperArtifact] {
         var artifacts: [DeveloperArtifact] = []
-        
+
         for device in devices {
             guard let dataPath = device.dataPath,
                   await fileHelper.exists(at: dataPath) else {
                 continue
             }
-            
+
             let size = await fileHelper.directorySize(at: dataPath)
             let lastUsed = await fileHelper.lastAccessDate(at: dataPath)
-            
+
             let runtimeName = await runtimes.first(where: { device.runtime.contains($0.identifier) })?.displayName ?? device.runtime
-            
+
             let safeToDelete = await !device.isRunning && device.isAvailable
             let riskLevel: ArtifactRiskLevel = await device.isRunning ? .unsafe : .safe
-            
+
             let artifact = await DeveloperArtifact(
                 toolName: .iosSimulator,
                 artifactType: "Simulator Device",
@@ -190,27 +190,27 @@ actor SimulatorArtifactDetector: ArtifactDetector {
                 explanationText: "\(device.name) (\(runtimeName)). Contains app data, settings, and files for this simulator. \(device.isRunning ? "Currently running - cannot delete." : "Safe to delete - recreate anytime.")",
                 underlyingPaths: [dataPath]
             )
-            
+
             artifacts.append(artifact)
         }
-        
+
         return artifacts
     }
-    
+
     // MARK: - Unavailable Devices Detection
-    
+
     private func detectUnavailableDevices(devices: [SimulatorDevice]) async -> [DeveloperArtifact] {
         let unavailableDevices = devices.filter { !$0.isAvailable }
         var artifacts: [DeveloperArtifact] = []
-        
+
         for device in unavailableDevices {
             guard let dataPath = device.dataPath,
                   await fileHelper.exists(at: dataPath) else {
                 continue
             }
-            
+
             let size = await fileHelper.directorySize(at: dataPath)
-            
+
             let artifact = await DeveloperArtifact(
                 toolName: .iosSimulator,
                 artifactType: "Unavailable Device",
@@ -222,37 +222,221 @@ actor SimulatorArtifactDetector: ArtifactDetector {
                 explanationText: "\(device.name) is unavailable (runtime not installed or incompatible). Safe to delete.",
                 underlyingPaths: [dataPath]
             )
-            
+
             artifacts.append(artifact)
         }
-        
+
         return artifacts
     }
-    
-    // MARK: - Cache Detection
-    
-    private func detectSimulatorCaches() async -> [DeveloperArtifact] {
-        let cachePath = await DeveloperPaths.simulatorVolumes
-        
-        guard await fileHelper.exists(at: cachePath) else {
+
+    // MARK: - Cache & Related Detection
+
+    private func detectSimulatorCachesAndRelated() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+
+        // 1. Simulator logs
+        let logArtifacts = await detectSimulatorLogs()
+        artifacts.append(contentsOf: logArtifacts)
+
+        // 2. System simulator runtimes/assets (large - several GB)
+        let runtimeArtifacts = await detectSystemSimulatorRuntimes()
+        artifacts.append(contentsOf: runtimeArtifacts)
+
+        // 3. Device types profiles
+        let deviceTypeArtifacts = await detectSimulatorDeviceTypes()
+        artifacts.append(contentsOf: deviceTypeArtifacts)
+
+        // 4. CoreSimulator caches (user + system level)
+        let cacheArtifacts = await detectCoreSimulatorCaches()
+        artifacts.append(contentsOf: cacheArtifacts)
+
+        // 5. Xcode iOS DeviceSupport and Device Logs
+        let deviceSupportArtifacts = await detectXcodeDeviceSupport()
+        artifacts.append(contentsOf: deviceSupportArtifacts)
+
+        return artifacts
+    }
+
+    // MARK: - Log Detection
+
+    private func detectSimulatorLogs() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+        let logRoot = await DeveloperPaths.simulatorLogs
+
+        guard await fileHelper.exists(at: logRoot) else {
             return []
         }
-        
-        let size = await fileHelper.directorySize(at: cachePath)
-        let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
-        
-        let artifact = await DeveloperArtifact(
-            toolName: .iosSimulator,
-            artifactType: "Simulator Caches",
-            sizeBytes: size,
-            safeToDelete: true,
-            riskLevel: .safe,
-            rebuildCostEstimate: "Auto-regenerated as needed",
-            lastUsedDate: lastUsed,
-            explanationText: "Temporary files and caches used by the iOS Simulator. Safe to delete - automatically regenerated.",
-            underlyingPaths: [cachePath]
-        )
-        
-        return [artifact]
+
+        let fm = FileManager.default
+        guard let logContents = try? fm.contentsOfDirectory(at: logRoot, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else {
+            return []
+        }
+
+        for logDir in logContents {
+            let size = await fileHelper.directorySize(at: logDir)
+            let lastUsed = await fileHelper.lastAccessDate(at: logDir)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: "Simulator Logs",
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Auto-regenerated as needed",
+                lastUsedDate: lastUsed,
+                explanationText: "Simulator logs for \(logDir.lastPathComponent). Safe to delete - auto-regenerated.",
+                underlyingPaths: [logDir]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        return artifacts
+    }
+
+    // MARK: - System Runtimes Detection
+
+    private func detectSystemSimulatorRuntimes() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+        let runtimesPath = await DeveloperPaths.simulatorRuntimeAssets
+
+        guard await fileHelper.exists(at: runtimesPath) else {
+            return []
+        }
+
+        let fm = FileManager.default
+        guard let contents = try? fm.contentsOfDirectory(at: runtimesPath, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else {
+            return []
+        }
+
+        for content in contents {
+            let size = await fileHelper.directorySize(at: content)
+            let lastUsed = await fileHelper.lastAccessDate(at: content)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: "Simulator Runtime",
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Auto-downloaded when needed",
+                lastUsedDate: lastUsed,
+                explanationText: "iOS Simulator runtime image at \(content.lastPathComponent). Contains the runtime for testing. Safe to delete - automatically re-downloaded when needed.",
+                underlyingPaths: [content]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        return artifacts
+    }
+
+    // MARK: - Device Types Detection
+
+    private func detectSimulatorDeviceTypes() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+        let deviceTypesPath = await DeveloperPaths.simulatorDeviceTypes
+
+        guard await fileHelper.exists(at: deviceTypesPath) else {
+            return []
+        }
+
+        let fm = FileManager.default
+        guard let contents = try? fm.contentsOfDirectory(at: deviceTypesPath, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else {
+            return []
+        }
+
+        for content in contents {
+            let size = await fileHelper.directorySize(at: content)
+            let lastUsed = await fileHelper.lastAccessDate(at: content)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: "Simulator Device Type",
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Auto-regenerated",
+                lastUsedDate: lastUsed,
+                explanationText: "Device type profile at \(content.lastPathComponent). Used for simulator device definitions. Safe to delete - auto-regenerated.",
+                underlyingPaths: [content]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        return artifacts
+    }
+
+    // MARK: - CoreSimulator Caches Detection
+
+    private func detectCoreSimulatorCaches() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+
+        let cachePaths = [
+            await DeveloperPaths.simulatorCache,
+            await DeveloperPaths.simulatorVolumes
+        ]
+
+        for cachePath in cachePaths {
+            guard await fileHelper.exists(at: cachePath) else {
+                continue
+            }
+
+            let size = await fileHelper.directorySize(at: cachePath)
+            let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: "Simulator Caches",
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Auto-regenerated as needed",
+                lastUsedDate: lastUsed,
+                explanationText: "CoreSimulator caches at \(cachePath.path). Temporary files and caches used by the iOS Simulator. Safe to delete - auto-regenerated.",
+                underlyingPaths: [cachePath]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        return artifacts
+    }
+
+    // MARK: - Xcode Device Support & Logs Detection
+
+    private func detectXcodeDeviceSupport() async -> [DeveloperArtifact] {
+        var artifacts: [DeveloperArtifact] = []
+
+        let supportPaths: [(URL, String, String)] = [
+            (await DeveloperPaths.simulatorXcodeDeviceSupport, "iOS DeviceSupport", "Device support files for physical iOS devices. Safe to delete - regenerated when device reconnects."),
+            (await DeveloperPaths.simulatorXcodeDeviceLogs, "iOS Device Logs", "Logs collected from physical iOS devices. Safe to delete.")
+        ]
+
+        for (path, type, explanation) in supportPaths {
+            guard await fileHelper.exists(at: path) else {
+                continue
+            }
+
+            let size = await fileHelper.directorySize(at: path)
+            let lastUsed = await fileHelper.lastAccessDate(at: path)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: type,
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Auto-regenerated as needed",
+                lastUsedDate: lastUsed,
+                explanationText: explanation,
+                underlyingPaths: [path]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        return artifacts
     }
 }
