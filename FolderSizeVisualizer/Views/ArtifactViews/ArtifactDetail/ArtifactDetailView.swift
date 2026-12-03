@@ -116,6 +116,57 @@ struct ArtifactDetailView: View {
                         }
                     }
 
+                    // Installed Homebrew dependencies
+                    if let deps = artifact.homebrewDependencies, artifact.toolName == .homebrew, !deps.isEmpty {
+                        DetailSection(
+                            title: "Homebrew Dependencies (\(deps.count))",
+                            icon: "shippingbox"
+                        ) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Spacer()
+                                    Button("Copy List") {
+                                        copyToClipboard(deps.map(\.displayText).joined(separator: "\n"))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                }
+
+                                if deps.count <= 15 {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ForEach(deps) { dep in
+                                            HStack(spacing: 8) {
+                                                Image(systemName: dep.kind.systemImage)
+                                                    .font(.system(size: 9))
+                                                    .foregroundStyle(.secondary)
+                                                Text(dep.displayText)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.primary)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    ScrollView(.vertical) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ForEach(deps) { dep in
+                                                HStack(spacing: 8) {
+                                                    Image(systemName: dep.kind.systemImage)
+                                                        .font(.system(size: 9))
+                                                        .foregroundStyle(.secondary)
+                                                    Text(dep.displayText)
+                                                        .font(.caption)
+                                                        .foregroundStyle(.primary)
+                                                }
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .frame(maxHeight: 200)
+                                }
+                            }
+                        }
+                    }
+
                     // Backup section (venv-specific)
                     if isVenv, let venvPath = artifact.underlyingPaths.first {
                         DetailSection(title: "Backup", icon: "externaldrive.badge.checkmark") {
