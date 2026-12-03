@@ -40,11 +40,15 @@
 
 ---
 
-### T3 — iOS Simulator Scanning: DOES NOT COMPILE (BLOCK audit) ⏳ pending
+### T3 — iOS Simulator Scanning: reimplementado ✅ done
 
-**Status:** backlog. Review tomorrow. Local audit done on [date] — see details below.
+**Status:** done (reimplemented). Commit `46909bf` en `wip/simulator-scanning-audit`. Build verde + 50/50 tests.
 
-**Context:** The current commit brings a new (uncommitted) feature for scanning iOS simulator devices/volumes: `VolumeDetector.swift`, `IOSimulatorScanner.swift`, `IOSimulatorDetector.swift`, `SafetyAssessment.swift`, `IOSSimulatorArtifact.swift`, `SimulatorVolumeArtifact.swift`, `SimulatorDeviceTypeArtifact.swift`, plus modifications to `SimulatorArtifactDetector.swift` and `ArtifactDetector.swift`.
+**Resolución:** se eligió reimplementar (no descartar). Se eliminaron los 7 archivos muertos/no compilables (`VolumeDetector`, `IOSimulatorScanner`, `IOSimulatorDetector`, `SafetyAssessment`, `IOSSimulatorArtifact`, `SimulatorVolumeArtifact`, `SimulatorDeviceTypeArtifact`), se implementó la detección de volúmenes huérfanos en `SimulatorArtifactDetector`, se añadieron los `PathConfig` simulador faltantes en `ArtifactScanService` y se incluyeron unit tests (`SimulatorArtifactDetectorTests`).
+
+**Nota de audit:** el audit automático con Tiel no funcionó (el modelo alucina llamadas a herramientas en la API OpenAI-compatible plana); se hizo revisión manual — sin BLOCKER/MAJOR. Los `print` de diagnóstico en `SimulatorArtifactDetector`/`ArtifactScanService` son preexistentes (fuera de alcance T3).
+
+**Contexto original (bloqueadores):** The current commit brings a new (uncommitted) feature for scanning iOS simulator devices/volumes: `VolumeDetector.swift`, `IOSimulatorScanner.swift`, `IOSimulatorDetector.swift`, `SafetyAssessment.swift`, `IOSSimulatorArtifact.swift`, `SimulatorVolumeArtifact.swift`, `SimulatorDeviceTypeArtifact.swift`, plus modifications to `SimulatorArtifactDetector.swift` and `ArtifactDetector.swift`.
 
 **VERDICT: BLOCK** — 7 compilation-blocking errors + incomplete logic.
 
@@ -85,5 +89,5 @@ Rama creada por error. Idea: exportar el scan a PDF con `ImageRenderer`/`PDFPage
 
 - [ ] T1: Benchmark de velocidad
 - [ ] T2: Reporte de dependencias Homebrew
-- [ ] **T3: iOS Simulator Scanning — BLOCK audit, pending a decision (reimplement or discard)** ⏳
+- [x] **T3: iOS Simulator Scanning — reimplementado (commit 46909bf)** ✅
 - [ ] PDF export: descartado
