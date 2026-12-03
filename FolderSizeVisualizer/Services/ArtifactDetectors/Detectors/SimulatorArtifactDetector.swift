@@ -65,6 +65,14 @@ actor SimulatorArtifactDetector: ArtifactDetector {
         let cacheArtifacts = await detectSimulatorCachesAndRelated()
         artifacts.append(contentsOf: cacheArtifacts)
 
+        // Step 5: Detect orphaned simulator volumes (old Xcode)
+        await progress(0.8, "Checking orphaned simulator volumes...")
+        let orphanedArtifacts = await detectOrphanedSimulatorVolumes(
+            devices: devices,
+            volumesPath: await DeveloperPaths.simulatorVolumes
+        )
+        artifacts.append(contentsOf: orphanedArtifacts)
+
         await progress(1.0, "Completed simulator scan")
 
         return artifacts
@@ -371,20 +379,103 @@ actor SimulatorArtifactDetector: ArtifactDetector {
     // MARK: - CoreSimulator Caches Detection
 
     private func detectCoreSimulatorCaches() async -> [DeveloperArtifact] {
+        let cachePath = await DeveloperPaths.simulatorCache
+
+        guard await fileHelper.exists(at: cachePath) else {
+            return []
+        }
+
+        let size = await fileHelper.directorySize(at: cachePath)
+        let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
+
+        let artifact = await DeveloperArtifact(
+            toolName: .iosSimulator,
+            artifactType: "Simulator Caches",
+            sizeBytes: size,
+            safeToDelete: true,
+            riskLevel: .safe,
+            rebuildCostEstimate: "Auto-regenerated as needed",
+            lastUsedDate: lastUsed,
+            explanationText: "CoreSimulator caches at \(cachePath.path). Temporary files and caches used by the iOS Simulator. Safe to delete - auto-regenerated.",
+            underlyingPaths: [cachePath]
+        )
+
+        return [artifact]
+    }
+
+    // MARK: - Orphaned Volume Detection
+
+    /// Volume directory names that look like a device UDID (UUID) but do not
+    /// match any device known to simctl. After an Xcode upgrade, old simulator
+    /// volumes are left behind in CoreSimulator/Volumes and are no longer
+    /// reported by simctl, so they are orphaned.
+    nonisolated static func orphanedVolumeNames(_ volumeNames: [String], knownUDIDs: Set<String>) -> [String] {
+        volumeNames.filter { Self.isUDID($0) && !knownUDIDs.contains($0) }
+    }
+
+    /// Returns true when the string parses as a UUID (the format used for
+    /// simulator device UDIDs).
+    nonisolated static func isUDID(_ name: String) -> Bool {
+        UUID(uuidString: name) != nil
+    }
+
+    /// Detects simulator volumes that are no longer listed by simctl. After an
+    /// Xcode upgrade these volumes remain on disk, are inaccessible from
+    /// Xcode and are never self-cleaned.
+    func detectOrphanedSimulatorVolumes(
+        devices: [SimulatorDevice],
+        volumesPath: URL
+    ) async -> [DeveloperArtifact] {
+        guard await fileHelper.exists(at: volumesPath) else {
+            return []
+        }
+
+        let fm = FileManager.default
+        guard let volumeContents = try? fm.contentsOfDirectory(
+            at: volumesPath,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+
+        let knownUDIDs = Set(devices.map(\.udid))
+        let orphanedNames = Self.orphanedVolumeNames(
+            volumeContents.map(\.lastPathComponent),
+            knownUDIDs: knownUDIDs
+        )
+
         var artifacts: [DeveloperArtifact] = []
 
-        let cachePaths = [
-            await DeveloperPaths.simulatorCache,
-            await DeveloperPaths.simulatorVolumes
-        ]
-
-        for cachePath in cachePaths {
-            guard await fileHelper.exists(at: cachePath) else {
+        for name in orphanedNames {
+            guard let volumeDir = volumeContents.first(where: { $0.lastPathComponent == name }) else {
                 continue
             }
 
-            let size = await fileHelper.directorySize(at: cachePath)
-            let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
+            let size = await fileHelper.directorySize(at: volumeDir)
+            let lastUsed = await fileHelper.lastAccessDate(at: volumeDir)
+
+            let artifact = await DeveloperArtifact(
+                toolName: .iosSimulator,
+                artifactType: "Orphaned Simulator Volume",
+                sizeBytes: size,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "Recreate in seconds",
+                lastUsedDate: lastUsed,
+                explanationText: "Simulator volume not listed by simctl. Left behind by an older Xcode version and no longer accessible from Xcode. Safe to delete - data cannot be recovered in Xcode.",
+                underlyingPaths: [volumeDir]
+            )
+
+            artifacts.append(artifact)
+        }
+
+        // Non-UDID entries are not device volumes; report them as caches so
+        // nothing in the directory is silently ignored.
+        for volumeDir in volumeContents
+            .filter { !Self.isUDID($0.lastPathComponent) } {
+            let size = await fileHelper.directorySize(at: volumeDir)
+            let lastUsed = await fileHelper.lastAccessDate(at: volumeDir)
 
             let artifact = await DeveloperArtifact(
                 toolName: .iosSimulator,
@@ -394,8 +485,8 @@ actor SimulatorArtifactDetector: ArtifactDetector {
                 riskLevel: .safe,
                 rebuildCostEstimate: "Auto-regenerated as needed",
                 lastUsedDate: lastUsed,
-                explanationText: "CoreSimulator caches at \(cachePath.path). Temporary files and caches used by the iOS Simulator. Safe to delete - auto-regenerated.",
-                underlyingPaths: [cachePath]
+                explanationText: "CoreSimulator content at \(volumeDir.path). Temporary files used by the iOS Simulator. Safe to delete - auto-regenerated.",
+                underlyingPaths: [volumeDir]
             )
 
             artifacts.append(artifact)
