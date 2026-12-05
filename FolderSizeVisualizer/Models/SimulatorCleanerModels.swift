@@ -22,6 +22,8 @@ struct CleanerDevice: Identifiable, Sendable {
     let availabilityError: String?
     let sizeBytes: Int64?
 
+    var id: String { udid }
+
     /// Huérfano: el dispositivo no está disponible.
     var isOrphan: Bool { !isAvailable }
 }
