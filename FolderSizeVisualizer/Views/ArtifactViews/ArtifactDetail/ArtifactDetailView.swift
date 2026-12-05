@@ -43,6 +43,7 @@ struct ArtifactDetailView: View {
 
                         HStack(spacing: 6) {
                             Image(systemName: artifact.riskLevel.systemImage)
+                            .accessibilityHidden(true)
                             Text(artifact.riskLevel.displayName)
                                 .bold()
                         }
@@ -56,6 +57,7 @@ struct ArtifactDetailView: View {
                 .padding()
 
                 Divider()
+                .accessibilityHidden(true)
 
                 // Details
                 VStack(alignment: .leading, spacing: 20) {
@@ -79,6 +81,7 @@ struct ArtifactDetailView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .controlSize(.small)
+                                    .accessibilityHint("Copies the list to the clipboard")
                                 }
 
                                 if packages.count <= 15 {
@@ -116,6 +119,58 @@ struct ArtifactDetailView: View {
                         }
                     }
 
+                    // Installed Homebrew dependencies
+                    if let deps = artifact.homebrewDependencies, artifact.toolName == .homebrew, !deps.isEmpty {
+                        DetailSection(
+                            title: "Homebrew Dependencies (\(deps.count))",
+                            icon: "shippingbox"
+                        ) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Spacer()
+                                    Button("Copy List") {
+                                        copyToClipboard(deps.map(\.displayText).joined(separator: "\n"))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .accessibilityHint("Copies the list to the clipboard")
+                                }
+
+                                if deps.count <= 15 {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ForEach(deps) { dep in
+                                            HStack(spacing: 8) {
+                                                Image(systemName: dep.kind.systemImage)
+                                                    .font(.system(size: 9))
+                                                    .foregroundStyle(.secondary)
+                                                Text(dep.displayText)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.primary)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    ScrollView(.vertical) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ForEach(deps) { dep in
+                                                HStack(spacing: 8) {
+                                                    Image(systemName: dep.kind.systemImage)
+                                                        .font(.system(size: 9))
+                                                        .foregroundStyle(.secondary)
+                                                    Text(dep.displayText)
+                                                        .font(.caption)
+                                                        .foregroundStyle(.primary)
+                                                }
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .frame(maxHeight: 200)
+                                }
+                            }
+                        }
+                    }
+
                     // Backup section (venv-specific)
                     if isVenv, let venvPath = artifact.underlyingPaths.first {
                         DetailSection(title: "Backup", icon: "externaldrive.badge.checkmark") {
@@ -124,11 +179,13 @@ struct ArtifactDetailView: View {
                                     if let exists = backupExists {
                                         if exists {
                                             Image(systemName: "checkmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.green)
                                             Text("Backup saved")
                                                 .foregroundStyle(.secondary)
                                         } else {
                                             Image(systemName: "xmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.orange)
                                             Text("No backup — deletion requires one")
                                                 .foregroundStyle(.secondary)
@@ -136,6 +193,7 @@ struct ArtifactDetailView: View {
                                     } else {
                                         ProgressView()
                                             .controlSize(.small)
+                                            .accessibilityHidden(true)
                                         Text("Checking backup...")
                                             .foregroundStyle(.secondary)
                                     }
@@ -157,6 +215,7 @@ struct ArtifactDetailView: View {
                                             NSWorkspace.shared.selectFile(backupURL(for: venvPath).path, inFileViewerRootedAtPath: "")
                                         } label: {
                                             Image(systemName: "arrow.right.circle")
+                                            .accessibilityLabel("Reveal in Finder")
                                         }
                                         .buttonStyle(.bordered)
                                     }
@@ -193,6 +252,7 @@ struct ArtifactDetailView: View {
                     DetailSection(title: "Safety Status", icon: "shield") {
                         HStack {
                             Image(systemName: artifact.safeToDelete ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .accessibilityHidden(true)
                                 .foregroundStyle(artifact.safeToDelete ? .green : .red)
 
                             Text(artifact.safeToDelete ? "Safe to delete" : "Requires manual review")
@@ -219,6 +279,7 @@ struct ArtifactDetailView: View {
                                     } label: {
                                         Image(systemName: "arrow.right.circle")
                                             .font(.caption)
+                                            .accessibilityLabel("Reveal in Finder")
                                     }
                                     .buttonStyle(.borderless)
                                 }

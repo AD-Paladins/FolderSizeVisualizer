@@ -4,6 +4,15 @@ This file is a bootstrap. It tells you where to find knowledge — it does not c
 
 ---
 
+## 0. First task (pending) — iOS Simulator Scanning: BLOCK
+
+There is a **blocking** task awaiting a decision (reimplement or discard). It does not depend on reading the rest:
+
+> **T3 — iOS Simulator Scanning does NOT compile.** `BLOCK` audit: 7 compilation errors + incomplete logic (the detector returns empty and generates fake artifacts).
+> Full details in [`docs/knowledge/state/findings-plan.md`](docs/knowledge/state/findings-plan.md) (**T3** section). The BLOCKERs are: `FileManager.default.fileURLs` does not exist; `SimulatorDevice` has no `version` and `state` is `String` not the enum; assignment to `static let progressCallback`; mutation of a `let` element in `for-in`; `SimulatorDeviceState`→`String?` without `.rawValue`; `import AsyncFlow` undeclared and unused; `guard let` on a non-optional value.
+
+---
+
 ## Step 1 — Read the index
 
 ```
@@ -43,3 +52,10 @@ If the user asks about setting up `/sdd-new` or AI command installation, see [`d
 ## Principle
 
 Never read more than you need. Every document you load costs context. The index exists to prevent that cost.
+
+## Change audit
+Before considering a task done, run:
+  audit --intent "<1-2 sentences: what you changed and why>"
+It is an independent reviewer and can be wrong: verify each finding by reading
+the cited code. Fix real BLOCKER/MAJOR and, if you dismiss one, say why.
+Run it at most 2 times per task.

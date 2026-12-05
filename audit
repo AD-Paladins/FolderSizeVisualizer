@@ -1,0 +1,440 @@
+#!/usr/bin/env python3
+"""audit: revisión crítica de un diff de git con un modelo local (llama-server, API OpenAI).
+
+Uso:
+  audit                        # cambios sin commitear (staged + unstaged + archivos nuevos)
+  audit --staged               # solo lo staged
+  audit --base main            # todo lo de esta rama respecto a main (merge-base)
+  audit --commit abc123        # un commit concreto
+  audit --intent "qué debía hacer el cambio" [rutas...]
+  audit --dry-run              # imprime el prompt sin llamar al modelo
+
+Variables de entorno: AUDIT_URL (http://localhost:8081/v1), AUDIT_MODEL (local)
+Solo stdlib. El resultado va por stdout; avisos y errores por stderr.
+"""
+import argparse
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+# Ruido que casi nunca merece revisión (se puede desactivar con --no-exclude)
+EXCLUDES = ["*.lock", "*package-lock.json", "*pnpm-lock.yaml", "*yarn.lock",
+            "*Package.resolved", "*project.pbxproj", "*.min.js", "*.map", "*.audit/*"]
+
+SYSTEM = """You are a senior code reviewer acting as an independent auditor of changes written by another engineer (an AI coding agent). You do not write or rewrite code beyond short suggested fixes. Your job is to find real problems before the change is committed.
+
+Look for, in this order:
+1. Correctness bugs and logic errors: off-by-one, wrong conditions, nil/null/optional handling, wrong types, incorrect async/await or threading, race conditions, state that is not reset, wrong error paths.
+2. Regressions: behavior removed or changed that other code probably relies on, changed signatures or defaults.
+3. Unhandled edge cases: empty/nil/large inputs, network or IO failure, cancellation, timeouts, locale and time zones.
+4. Security and privacy: injection, secrets in code, logging of sensitive user data, missing validation, insecure storage.
+5. Resource leaks and performance traps: retain cycles, unbounded growth, repeated queries, heavy work on the main/UI thread.
+6. Missing or inadequate tests for the changed behavior.
+7. Violations of the project rules, if they are provided.
+
+Rules:
+- Do not report style, naming or formatting unless it violates the provided project rules or causes a real bug.
+- Do not invent problems. A review with zero findings is a valid and good result. Never pad.
+- Report only what you can ground in the diff or the provided files. If a concern depends on code you were not shown, mark it NEEDS VERIFICATION and say exactly what to check.
+- Every finding must cite path:line using the line numbers provided (the number on the left refers to the NEW version of the file) and quote the relevant code.
+- When project checklists are provided, apply only the items relevant to the changed code and cite the rule ID in a "Rule:" line. Never list items that are fine, and never report a checklist item without evidence in the diff or files shown.
+- For UI and accessibility rules that cannot be verified from code alone (contrast, truncation at large text sizes, runtime focus order), mark the finding NEEDS VERIFICATION instead of asserting it.
+- Dependency changes: you cannot check registries. For every added or changed dependency, check that the name and coordinates look exactly right (typos, lookalikes), then list the exact coordinate under NEEDS VERIFICATION if you cannot be sure it exists.
+- Accessibility problems that would stop an assistive-technology user from completing a task, and dependency problems that could ship a wrong or unsafe package, are at least MAJOR.
+
+Output format (plain text, no preamble). For each finding, ordered from most to least severe:
+[SEVERITY] path:line - short title
+  Problem: ...
+  Scenario: a concrete input or sequence of events that triggers the failure
+  Suggested fix: ... (brief)
+  Rule: <checklist rule ID, or "general">
+  Confidence: high | medium | low
+
+SEVERITY is one of: BLOCKER (breaks behavior, corrupts data, or is a security problem), MAJOR (likely bug or regression), MINOR (edge case or test gap).
+End with exactly one final line: VERDICT: PASS, VERDICT: CONCERNS or VERDICT: BLOCK
+(PASS = no findings or only MINOR; CONCERNS = at least one MAJOR; BLOCK = at least one BLOCKER.)
+Respond in {lang}."""
+
+# Qué checklists se activan según los archivos tocados ("core" va siempre).
+PROFILE_TRIGGERS = {
+    "ios": ["*.swift", "*.xib", "*.storyboard", "*.xcstrings", "*Info.plist", "*.entitlements",
+            "*.xcprivacy", "*Package.swift", "*Podfile"],
+    "android": ["*.kt", "*.kts", "*.java", "*AndroidManifest.xml", "*/res/*", "*.gradle",
+                "*libs.versions.toml", "*proguard*"],
+    "web": ["*.ts", "*.tsx", "*.js", "*.jsx", "*.css", "*.scss", "*.html", "*.vue", "*package.json"],
+    "deps": ["*Package.swift", "*Podfile", "*Cartfile", "*build.gradle*", "*libs.versions.toml",
+             "*settings.gradle*", "*package.json", "*pubspec.yaml", "*requirements*.txt",
+             "*pyproject.toml"],
+}
+
+# Checklists por defecto. Se pueden sobrescribir con <repo>/.audit/<perfil>.md o
+# ~/.config/audit/<perfil>.md (usa `audit --init-rules` para volcarlas y editarlas).
+DEFAULT_RULES = {
+    "core": """\
+CORE-1 Each new function/type does one thing; flag functions the change grows past ~50 lines or nests deeper than 3 levels.
+CORE-2 No dead code, commented-out code, or unused imports/parameters/variables introduced by the change.
+CORE-3 No copy-pasted logic; repeated blocks inside the diff should be extracted.
+CORE-4 Errors are never swallowed silently (empty catch, `try?`, `runCatching` ignoring the result); failures reach the caller or the user.
+CORE-5 No secrets, hardcoded environment URLs or unexplained magic numbers; constants have names.
+CORE-6 Names reveal intent and are not misleading; public API/signature changes are deliberate and every call site is updated.
+CORE-7 The change stays in scope: flag unrelated refactors, reformatting or drive-by edits mixed into the fix.
+CORE-8 New behavior has tests; tests assert behavior (not implementation details) and do not depend on real time, network or ordering.
+CORE-9 Logs and analytics never include sensitive personal or health data, tokens or credentials.""",
+
+    "deps": """\
+DEP-1 The dependency exists exactly as written (name, group:artifact, repo URL). Watch for typos and lookalike names; if unsure, list the exact coordinate as NEEDS VERIFICATION.
+DEP-2 Versions are pinned or bounded: no `latest`, `*`, dynamic `1.+`, floating branches or unpinned `pod 'X'`; SPM `branch:`/`revision:` only with a stated reason.
+DEP-3 The dependency is needed: it does not duplicate one already in the project or a platform/stdlib capability (Foundation, Jetpack, Kotlin stdlib, built-in fetch).
+DEP-4 Correct scope: test-only libraries are not in main configurations (`implementation` vs `testImplementation`/`debugImplementation`, SPM test targets, npm devDependencies).
+DEP-5 Declared where the project already declares dependencies (Android version catalog if the project uses one; SPM vs CocoaPods not mixed without reason). Lockfiles are excluded from the diff: if a manifest changed, note that the lockfile must be updated.
+DEP-6 Compatibility: major version bumps, minSdk/compileSdk/Kotlin/AGP/Gradle or iOS deployment-target requirements, and known breaking changes are accounted for.
+DEP-7 Not abandoned, deprecated or renamed (e.g. `jcenter()`, old support libraries, replaced packages), and the license is acceptable for a distributed app, as far as you know.""",
+
+    "ios": """\
+IOS-1 Concurrency: UI state is updated on the main actor; no unstructured `Task {}` or closure capturing `self` without need; retain cycles avoided (`[weak self]`, Combine sinks stored and cancelled).
+IOS-2 No force unwraps, `try!`, `as!` or implicitly unwrapped optionals in new code unless provably safe.
+IOS-3 SwiftUI state: correct wrappers (@State for local values and for @Observable models the view owns, @StateObject owns, @ObservedObject injected); no state mutation or heavy work in `body`; stable identity in ForEach (no `id: \\.self` on non-unique values, no indices for mutable lists).
+IOS-4 No APIs deprecated at the project's deployment target (e.g. NavigationView, `onChange(of:perform:)`).
+IOS-5 Privacy: new use of camera/location/health/contacts etc. has its Info.plist usage string; required-reason APIs are covered by the privacy manifest; secrets and tokens go in Keychain, not UserDefaults; no ATS exceptions without reason.
+IOS-6 User-facing strings are localized (String(localized:), LocalizedStringKey, xcstrings), not concatenated into sentences; dates and numbers use locale-aware formatters.
+IOS-A11Y-1 Interactive and informative elements have accessibility labels; icon-only buttons need one; decorative images are hidden (`Image(decorative:)` or `accessibilityHidden(true)`).
+IOS-A11Y-2 Dynamic Type: no fixed font sizes without scaling (`.font(.system(size:))` without `@ScaledMetric` or `relativeTo:`); no fixed heights that clip growing text.
+IOS-A11Y-3 Custom tappable views use Button (not `onTapGesture` on Text/Image) or add the button trait; touch targets are at least 44x44 pt.
+IOS-A11Y-4 Color: text contrast at least 4.5:1 (3:1 for large text and UI components); information is not conveyed by color alone; semantic colors for Dark Mode; animations respect Reduce Motion.
+IOS-A11Y-5 VoiceOver: composite rows are combined (`accessibilityElement(children: .combine)`), section titles have the header trait, state is exposed via value/hint, swipe actions have accessibility custom actions, and focus or announcements are handled after navigation, alerts and dynamic changes.
+IOS-A11Y-6 Form fields have real labels (not only placeholders); errors are announced and not color-only; keyboard type and `textContentType` are set.
+IOS-UX-1 Loading, empty and error states exist; destructive actions are confirmed; safe areas are respected; standard system components are preferred over custom ones (HIG).""",
+
+    "android": """\
+AND-1 Coroutines and lifecycle: no GlobalScope; scopes tied to the lifecycle (viewModelScope, `repeatOnLifecycle`, `collectAsStateWithLifecycle`); `CancellationException` is never swallowed by a broad `catch`; blocking work is off the main thread with injected dispatchers.
+AND-2 No Context/Activity/View leaks into ViewModels or singletons; no `!!` unless provably safe; Java platform types are handled.
+AND-3 Compose: state hoisting; `remember`/`rememberSaveable` used correctly and with keys; no side effects in composition (use LaunchedEffect/DisposableEffect/SideEffect); stable `key` in lazy lists; no heavy work during composition.
+AND-4 State survives configuration change and process death (SavedStateHandle/rememberSaveable) where users would lose input.
+AND-5 Manifest and security: new permissions are justified and requested at runtime; components with intent filters declare `android:exported`; no cleartext traffic; sensitive data is not in plain SharedPreferences; no PII/tokens in release logs; WebView settings are safe; R8 keep rules exist for reflection/serialization.
+AND-6 API level: calls newer than minSdk are guarded (`Build.VERSION.SDK_INT`, @RequiresApi).
+AND-7 Resources: user-facing strings are in strings.xml (plurals for counts), sizes in dp/sp, colors from the theme, translations added if the project is localized.
+AND-A11Y-1 Images and icons have a meaningful `contentDescription`, or null when decorative; icon-only buttons need one.
+AND-A11Y-2 Touch targets are at least 48dp (`minimumInteractiveComponentSize`); clickable elements declare role and onClickLabel (`Modifier.clickable(role = Role.Button, ...)`) or use Material components; toggle/select use `toggleable`/`selectable`.
+AND-A11Y-3 Text uses sp and layouts tolerate font scale up to 200% (no fixed heights, no `maxLines` hiding information); contrast at least 4.5:1; information is not conveyed by color alone.
+AND-A11Y-4 TalkBack: related content is merged (`mergeDescendants`), headings marked (`heading()`), state exposed (`stateDescription`), dynamic updates use `liveRegion`, swipe gestures have custom actions, focus moves sensibly on dialogs and navigation.
+AND-A11Y-5 Text fields have a visible label (not only a hint); errors are exposed through semantics; input type and autofill hints are set.
+AND-UX-1 Loading, empty and error states exist; back and predictive-back behave correctly; edge-to-edge insets are handled; dark theme and large screens/foldables are considered.""",
+
+    "web": """\
+WEB-1 Semantic HTML: real `button`/`a`/`label`/headings/landmarks instead of clickable `div`s; images have `alt` (empty when decorative); heading order is logical.
+WEB-2 Keyboard: everything interactive is reachable and operable by keyboard with a visible focus indicator; focus is managed on route changes and modals (trap and restore).
+WEB-3 ARIA only when native semantics are not enough; status messages use `aria-live`; form errors are associated with their fields (`aria-describedby`) and not color-only.
+WEB-4 Contrast at least 4.5:1 (3:1 for large text and UI); targets at least 24x24 CSS px; layout works at 200% zoom and on mobile; `prefers-reduced-motion` is respected.
+WEB-5 Frameworks: effect dependencies and cleanup are correct, list keys are stable, state is not mutated, no `dangerouslySetInnerHTML`/unsanitized HTML, no tokens in localStorage without reason.
+WEB-6 Performance: new dependencies are justified by bundle size; images have dimensions and lazy loading; no blocking work on render.""",
+}
+
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def err(msg):
+    print(msg, file=sys.stderr)
+
+
+def die(msg, code=1):
+    err(f"audit: {msg}")
+    sys.exit(code)
+
+
+def git(*a, cwd=None, ok=(0,)):
+    p = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if p.returncode not in ok:
+        die(f"git {' '.join(a)} falló: {p.stderr.strip()}")
+    return p.stdout
+
+
+def untracked_diff(top, args):
+    """Diff de archivos nuevos sin trackear (texto, <200 KB), sin tocar el índice."""
+    names = git("ls-files", "--others", "--exclude-standard", "-z", cwd=top).split("\0")
+    out = ""
+    for n in filter(None, names):
+        if not args.no_exclude and any(fnmatch.fnmatch(n, p) for p in EXCLUDES):
+            continue
+        full = os.path.join(top, n)
+        try:
+            if os.path.getsize(full) > 200_000:
+                continue
+            with open(full, "rb") as f:
+                if b"\0" in f.read(8192):
+                    continue
+        except OSError:
+            continue
+        out += git("diff", "--no-index", "--", "/dev/null", n, cwd=top, ok=(0, 1))
+    return out
+
+
+def get_diff(args, top):
+    """Devuelve (diff, rev) donde rev sirve para leer el contenido final de cada archivo."""
+    ctx = f"-U{args.context}"
+    spec = list(args.paths) or [":/"]
+    if not args.no_exclude:
+        spec += [f":(exclude){p}" for p in EXCLUDES]
+    if args.commit:
+        return git("show", "--format=", ctx, args.commit, "--", *spec), args.commit
+    if args.base:
+        return git("diff", ctx, f"{args.base}...HEAD", "--", *spec), "HEAD"
+    if args.staged:
+        return git("diff", "--cached", ctx, "--", *spec), ":"
+    out = git("diff", "HEAD", ctx, "--", *spec)
+    if not args.paths:
+        out += untracked_diff(top, args)
+    return out, None
+
+
+def read_new(path, rev, top):
+    if rev is None:
+        try:
+            with open(os.path.join(top, path), encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except OSError:
+            return None
+    ref = f":{path}" if rev == ":" else f"{rev}:{path}"
+    p = subprocess.run(["git", "show", ref], cwd=top, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    return p.stdout if p.returncode == 0 else None
+
+
+def annotate(diff):
+    """Antepone a cada línea el número de línea del archivo NUEVO, para que el modelo cite bien."""
+    out, ln, in_hunk = [], 0, False
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            in_hunk = False
+            out.append(line)
+            continue
+        m = HUNK.match(line)
+        if m:
+            ln, in_hunk = int(m.group(1)), True
+            out.append(line)
+            continue
+        if not in_hunk:
+            out.append(line)
+            continue
+        c = line[:1]
+        if c == "+":
+            out.append(f"{ln:>5} +{line[1:]}")
+            ln += 1
+        elif c == "-":
+            out.append(f"      -{line[1:]}")
+        elif c == "\\":
+            out.append(line)
+        else:
+            out.append(f"{ln:>5}  {line[1:]}")
+            ln += 1
+    return "\n".join(out)
+
+
+def numbered(text, limit):
+    out, size = [], 0
+    lines = text.splitlines()
+    for i, line in enumerate(lines, 1):
+        size += len(line) + 1
+        if size > limit:
+            out.append(f"[... truncated: {len(lines) - i + 1} more lines ...]")
+            break
+        out.append(f"{i:>5}  {line}")
+    return "\n".join(out)
+
+
+def changed_files(diff):
+    return list(dict.fromkeys(re.findall(r"^\+\+\+ b/(.+)$", diff, flags=re.M)))
+
+
+def load_profile(name, top):
+    for d in (os.path.join(top, ".audit"), os.path.expanduser("~/.config/audit")):
+        p = os.path.join(d, f"{name}.md")
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8", errors="replace") as f:
+                return f.read().strip()
+    return DEFAULT_RULES.get(name, "")
+
+
+def select_profiles(args, diff):
+    if args.no_checklists:
+        return []
+    files = changed_files(diff)
+    chosen = ["core"]
+    for name, pats in PROFILE_TRIGGERS.items():
+        if any(fnmatch.fnmatch(f, p) for f in files for p in pats):
+            chosen.append(name)
+    for extra in filter(None, (s.strip() for s in (args.profile or "").split(","))):
+        if extra not in chosen:
+            chosen.append(extra)
+    return chosen
+
+
+def dep_changes(diff):
+    """Líneas añadidas/quitadas en manifiestos de dependencias, agrupadas por archivo."""
+    out, cur, in_hunk = {}, None, False
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            cur, in_hunk = None, False
+        elif HUNK.match(line):
+            in_hunk = True
+        elif not in_hunk:
+            if line.startswith("+++ b/"):
+                cur = line[6:]
+        elif cur and line.startswith(("+", "-")) and \
+                any(fnmatch.fnmatch(cur, p) for p in PROFILE_TRIGGERS["deps"]):
+            out.setdefault(cur, []).append(line)
+    return out
+
+
+def init_rules(target):
+    d = os.path.expanduser(target)
+    os.makedirs(d, exist_ok=True)
+    for name, txt in DEFAULT_RULES.items():
+        p = os.path.join(d, f"{name}.md")
+        if os.path.exists(p):
+            err(f"audit: {p} ya existe, no se sobrescribe")
+            continue
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(txt + "\n")
+        err(f"audit: creado {p}")
+
+
+def build_prompt(args, diff, top, rev):
+    parts = ["## Intent of the change\n" +
+             (args.intent or "(not provided: infer it from the diff and flag anything ambiguous)")]
+    rules_path = os.path.join(top, args.rules or "AGENTS.md")
+    if not args.no_rules and os.path.isfile(rules_path):
+        with open(rules_path, encoding="utf-8", errors="replace") as f:
+            txt = f.read()
+        cut = "\n[... truncated ...]" if len(txt) > args.rules_chars else ""
+        parts.append(f"## Project rules (excerpt of {os.path.basename(rules_path)})\n"
+                     f"{txt[:args.rules_chars]}{cut}")
+    args.selected = select_profiles(args, diff)
+    blocks = [f"### Checklist: {n}\n{txt}" for n in args.selected if (txt := load_profile(n, top))]
+    if blocks:
+        parts.append("## Project checklists\nApply only the items relevant to the changed code and "
+                     "cite the rule ID in each finding.\n\n" + "\n\n".join(blocks))
+    deps = dep_changes(diff) if "deps" in args.selected else {}
+    if deps:
+        parts.append("## Dependency changes (changed lines in manifest files)\n" + "\n\n".join(
+            f"### {f}\n```diff\n" + "\n".join(ls[:80]) + "\n```" for f, ls in deps.items()))
+    parts.append("## Diff\nLegend: the number on the left is the line number in the NEW version "
+                 "of the file; '+' = added line, '-' = removed line (no number), blank = unchanged "
+                 "context.\n\n```diff\n" + annotate(diff) + "\n```")
+    if args.full_files:
+        blocks = []
+        for p in changed_files(diff):
+            txt = read_new(p, rev, top)
+            if txt is not None:
+                blocks.append(f"### {p}\n```\n{numbered(txt, args.file_chars)}\n```")
+        if blocks:
+            parts.append("## Full content of changed files (after the change)\n" +
+                         "\n\n".join(blocks))
+    parts.append("Audit the change above now. Follow the output format exactly.")
+    return "\n\n".join(parts)
+
+
+def ask(args, prompt):
+    body = {
+        "model": args.model,
+        "messages": [
+            {"role": "system", "content": SYSTEM.replace("{lang}", args.lang)},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": args.temp, "top_p": 0.95, "top_k": 20, "min_p": 0.0,
+        "max_tokens": args.max_tokens, "stream": False,
+    }
+    if args.effort:  # verificar el nombre de la clave en la doc de Bonsai (Bonsai-demo)
+        body["chat_template_kwargs"] = {"reasoning_effort": args.effort}
+    req = urllib.request.Request(args.url.rstrip("/") + "/chat/completions",
+                                 data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # sin proxy en local
+    try:
+        with opener.open(req, timeout=args.timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        die(f"el servidor respondió {e.code}: {e.read().decode(errors='replace')[:500]}")
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        die(f"no pude hablar con {args.url}: {e}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Auditoría de diffs con un modelo local.")
+    ap.add_argument("paths", nargs="*", help="limitar a estas rutas (opcional)")
+    g = ap.add_argument_group("qué auditar")
+    g.add_argument("--staged", action="store_true", help="solo cambios staged")
+    g.add_argument("--base", metavar="REF", help="rama/commit base (usa REF...HEAD)")
+    g.add_argument("--commit", metavar="SHA", help="auditar un commit concreto")
+    g.add_argument("--intent", help="qué debía hacer el cambio (muy recomendable)")
+    c = ap.add_argument_group("contexto enviado")
+    c.add_argument("--context", type=int, default=15, help="líneas de contexto por hunk (15)")
+    c.add_argument("--full-files", action="store_true", help="incluir archivos completos")
+    c.add_argument("--file-chars", type=int, default=20000, help="tope por archivo (20000)")
+    c.add_argument("--rules", help="archivo de reglas del proyecto (por defecto AGENTS.md)")
+    c.add_argument("--no-rules", action="store_true")
+    c.add_argument("--rules-chars", type=int, default=6000)
+    c.add_argument("--no-exclude", action="store_true", help="no ignorar lockfiles, pbxproj, etc.")
+    c.add_argument("--max-input-tokens", type=int, default=40000, help="tope estimado (40000)")
+    k = ap.add_argument_group("checklists")
+    k.add_argument("--profile", help="forzar perfiles extra, separados por coma (p. ej. web,ios)")
+    k.add_argument("--no-checklists", action="store_true", help="sin checklists por dominio")
+    k.add_argument("--init-rules", nargs="?", const="~/.config/audit", metavar="DIR",
+                   help="volcar las checklists por defecto a DIR (por defecto ~/.config/audit) y salir")
+    m = ap.add_argument_group("modelo")
+    m.add_argument("--url", default=os.environ.get("AUDIT_URL", "http://localhost:8081/v1"))
+    m.add_argument("--model", default=os.environ.get("AUDIT_MODEL", "local"))
+    m.add_argument("--effort", choices=["medium", "xhigh"], help="esfuerzo de razonamiento")
+    m.add_argument("--temp", type=float, default=1.0)
+    m.add_argument("--max-tokens", type=int, default=16384, help="incluye el razonamiento")
+    m.add_argument("--timeout", type=int, default=1800)
+    m.add_argument("--lang", default="English", help="idioma de la respuesta (English)")
+    ap.add_argument("--dry-run", action="store_true", help="imprimir el prompt y salir")
+    args = ap.parse_args()
+    if args.init_rules:
+        init_rules(args.init_rules)
+        return
+
+    top = git("rev-parse", "--show-toplevel").strip()
+    diff, rev = get_diff(args, top)
+    if not diff.strip():
+        print("No changes to audit.")
+        return
+    prompt = build_prompt(args, diff, top, rev)
+    est = int(len(prompt) / 3.2)
+    nfiles = len(changed_files(diff))
+    if est > args.max_input_tokens:
+        die(f"el prompt es demasiado grande (~{est} tokens, {nfiles} archivos). Divide por rutas "
+            f"(audit src/foo), quita --full-files o sube --max-input-tokens si tu -c lo permite.", 2)
+    if args.dry_run:
+        print(prompt)
+        return
+
+    err(f"audit: {nfiles} archivos, ~{est} tokens de entrada, checklists: "
+        f"{', '.join(args.selected) or 'ninguna'}; pensando...")
+    t0 = time.time()
+    data = ask(args, prompt)
+    choice = data["choices"][0]
+    text = (choice["message"].get("content") or "").strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    text = text.split("</think>")[-1].strip()
+    usage = data.get("usage", {})
+    err(f"audit: {time.time() - t0:.0f}s, {usage.get('prompt_tokens', '?')} in / "
+        f"{usage.get('completion_tokens', '?')} out")
+    if choice.get("finish_reason") == "length":
+        err("audit: AVISO: respuesta cortada por --max-tokens (puede faltar el VERDICT). "
+            "Sube --max-tokens o usa --effort medium.")
+    if not text:
+        die("el modelo no devolvió texto (¿se agotaron los tokens razonando?). "
+            "Sube --max-tokens o usa --effort medium.")
+    print(text)
+
+
+if __name__ == "__main__":
+    main()

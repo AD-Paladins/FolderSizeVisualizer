@@ -104,6 +104,7 @@ struct ArtifactSidebarView: View {
             }
             
             Divider()
+            .accessibilityHidden(true)
             
             // Tool list
             if !viewModel.toolSummaries.isEmpty {
@@ -187,6 +188,7 @@ struct ArtifactSidebarView: View {
     func footerView() -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
+            .accessibilityHidden(true)
             
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -255,6 +257,7 @@ struct ToolSidebarRow: View {
             
             Spacer()
         }
+        .accessibilityElement(children: .combine)
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)

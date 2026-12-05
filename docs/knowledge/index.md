@@ -50,6 +50,7 @@ _Add new ADRs here as they are created._
 | Feature | Spec | Design | Tasks | Tests | Dependencies |
 |---|---|---|---|---|---|
 | Navigation Bridge | `specs/navigation-bridge/SPEC.md` | N/A | N/A | N/A | N/A |
+| iOS Simulator Scanner | `specs/ios-simulator-scan/SPEC.md` | `specs/ios-simulator-scan/DESIGN.md` | `specs/ios-simulator-scan/TASKS.md` | `FolderSizeVisualizer/Services/ArtifactDetectors/SimulatorArtifactDetector.swift` |
 
 > Navigation bridge spec is N/A — this is a pure SwiftUI macOS project with no UIKit target.
 

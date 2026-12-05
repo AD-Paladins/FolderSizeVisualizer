@@ -104,7 +104,10 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
     let explanationText: String
     let underlyingPaths: [URL]
     let installedPackages: [String]?
-    
+    /// Installed Homebrew dependencies (formulas + casks) reported by `brew list`.
+    /// `nil` when the list could not be determined (e.g. Homebrew not runnable).
+    let homebrewDependencies: [HomebrewDependency]?
+
     init(
         id: UUID = UUID(),
         toolName: DeveloperTool,
@@ -116,7 +119,8 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         lastUsedDate: Date? = nil,
         explanationText: String,
         underlyingPaths: [URL],
-        installedPackages: [String]? = nil
+        installedPackages: [String]? = nil,
+        homebrewDependencies: [HomebrewDependency]? = nil
     ) {
         self.id = id
         self.toolName = toolName
@@ -129,6 +133,33 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         self.explanationText = explanationText
         self.underlyingPaths = underlyingPaths
         self.installedPackages = installedPackages
+        self.homebrewDependencies = homebrewDependencies
+    }
+
+    /// Returns a copy of this artifact with the Homebrew dependency list set.
+    /// Used to enrich an existing artifact (e.g. the Cellar) once `brew list`
+    /// has run, without mutating the original.
+    func applying(homebrewDependencies: [HomebrewDependency]) -> DeveloperArtifact {
+        var enrichedExplanation = explanationText
+        if !enrichedExplanation.hasSuffix("\n") {
+            enrichedExplanation += "\n"
+        }
+        enrichedExplanation += "\n\n**\(homebrewDependencies.count) Homebrew \(homebrewDependencies.count == 1 ? "package installed" : "packages installed").** Run `brew upgrade` to update them."
+
+        return DeveloperArtifact(
+            id: id,
+            toolName: toolName,
+            artifactType: artifactType,
+            sizeBytes: sizeBytes,
+            safeToDelete: safeToDelete,
+            riskLevel: riskLevel,
+            rebuildCostEstimate: rebuildCostEstimate,
+            lastUsedDate: lastUsedDate,
+            explanationText: enrichedExplanation,
+            underlyingPaths: underlyingPaths,
+            installedPackages: installedPackages,
+            homebrewDependencies: homebrewDependencies
+        )
     }
     
     var formattedSize: String {
