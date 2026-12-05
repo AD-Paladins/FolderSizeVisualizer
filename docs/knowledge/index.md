@@ -50,6 +50,7 @@ _Add new ADRs here as they are created._
 | Feature | Spec | Design | Tasks | Tests | Dependencies |
 |---|---|---|---|---|---|
 | Navigation Bridge | `specs/navigation-bridge/SPEC.md` | N/A | N/A | N/A | N/A |
+| Simulator Cleaner | `specs/simulator-cleaner/SPEC.md` | `specs/simulator-cleaner/DESIGN.md` | `specs/simulator-cleaner/TASKS.md` | `specs/simulator-cleaner/TESTS.md` | `specs/simulator-cleaner/depends-on.md` |
 
 > Navigation bridge spec is N/A — this is a pure SwiftUI macOS project with no UIKit target.
 
