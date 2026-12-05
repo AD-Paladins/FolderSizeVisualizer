@@ -56,6 +56,7 @@ struct ArtifactDetailView: View {
                 .padding()
 
                 Divider()
+                .accessibilityHidden(true)
 
                 // Details
                 VStack(alignment: .leading, spacing: 20) {
@@ -187,6 +188,7 @@ struct ArtifactDetailView: View {
                                     } else {
                                         ProgressView()
                                             .controlSize(.small)
+                                            .accessibilityHidden(true)
                                         Text("Checking backup...")
                                             .foregroundStyle(.secondary)
                                     }
@@ -208,6 +210,7 @@ struct ArtifactDetailView: View {
                                             NSWorkspace.shared.selectFile(backupURL(for: venvPath).path, inFileViewerRootedAtPath: "")
                                         } label: {
                                             Image(systemName: "arrow.right.circle")
+                                            .accessibilityLabel("Reveal in Finder")
                                         }
                                         .buttonStyle(.bordered)
                                     }
@@ -270,6 +273,7 @@ struct ArtifactDetailView: View {
                                     } label: {
                                         Image(systemName: "arrow.right.circle")
                                             .font(.caption)
+                                            .accessibilityLabel("Reveal in Finder")
                                     }
                                     .buttonStyle(.borderless)
                                 }

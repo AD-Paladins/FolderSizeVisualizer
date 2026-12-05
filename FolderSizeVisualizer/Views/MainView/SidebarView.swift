@@ -35,6 +35,7 @@ struct SidebarView: View {
             }
 
             Divider()
+            .accessibilityHidden(true)
 
             Toggle("Skip hidden files", isOn: $viewModel.skipHiddenFiles)
             Toggle("Limit results", isOn: $viewModel.limitResults)

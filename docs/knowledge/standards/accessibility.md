@@ -2,14 +2,21 @@
 
 ## Current State
 
-This project has **very limited accessibility implementation**. Most interactive elements lack explicit accessibility labels, hints, or traits. VoiceOver support relies on SwiftUI defaults.
+This project has **limited accessibility implementation**. A first pass added:
+- `.accessibilityHidden(true)` on decorative `Divider()` and bare `ProgressView()` instances
+- `.accessibilityLabel(...)` on icon-only buttons (e.g., "Reveal in Finder")
+- `.accessibilityElement(children: .combine)` on custom composite buttons/rows
+  (folder rows in `ResultsListView`, "Open in Finder"/"Copy Path" in `FolderDetailView`,
+  `ToolSidebarRow`, `DocumentationLinkRow`)
+- `.accessibilityHint(...)` on composite rows (e.g., folder rows: "Double-tap to scan this folder")
+
+Most interactive elements still lack explicit accessibility labels, hints, or traits. VoiceOver support relies on SwiftUI defaults.
 
 ## Known Gaps
 
-- No `.accessibilityLabel()` on interactive elements
-- No `.accessibilityHint()` on any element
-- No `.accessibilityHidden(true)` on decorative elements
-- No `.accessibilityElement(children: .combine)` groupings
+- Many interactive elements still lack `.accessibilityLabel()` with a meaningful, non-redundant label
+- No `.accessibilityHint()` on most elements
+- No `.accessibilityElement(children: .combine)` groupings on remaining custom containers
 - No Dynamic Type testing infrastructure
 - No dedicated accessibility identifiers
 
