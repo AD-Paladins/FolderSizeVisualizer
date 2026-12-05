@@ -9,7 +9,7 @@
 Tasks must be completed in this order — each step depends on the previous.
 
 - [ ] 1. Resolve open questions in `DESIGN.md` and get sign-off
-- [ ] 2. Define module-local model types (`CleanerDevice`, `CleanerRuntime`, `CleanupElement`, `CleanupPlan`) with motivo/recomendación logic
+- [x] 2. Define module-local model types (`CleanerDevice`, `CleanerRuntime`, `CleanupElement`, `CleanupPlan`) with motivo/recomendación logic
 - [ ] 3. Implement source parsing: `simctl ... --json` via Process, `Codable` with optional fields; runtimes from `simctl list runtimes --json` and `simctl runtime list --json`; datos sin dispositivo (folders in `Devices` without UDID in simctl
 - [ ] 4. Implement size measurement: `du -sk` for device data paths, `du` for the cache, disk free space via the macOS volume API; async measurement with "calculando…" rows
 - [ ] 5. Implement grouping by motivo (Huérfanos, Datos sin dispositivo, Runtimes viejos, Disponibles, Caché) and recommendation labels
