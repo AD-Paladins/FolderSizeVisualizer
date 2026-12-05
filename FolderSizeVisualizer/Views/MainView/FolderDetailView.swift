@@ -134,6 +134,7 @@ struct FolderDetailView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .accessibilityElement(children: .combine)
+                            .accessibilityHint("Copies the folder path to the clipboard")
                         }
                         .buttonStyle(.plain)
                         .padding(8)
@@ -219,6 +220,7 @@ struct StatCard: View {
                 .font(.headline)
                 .fontWeight(.semibold)
         }
+        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
@@ -238,6 +240,7 @@ struct InfoRow: View {
                 .font(.body)
                 .textSelection(.enabled)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
