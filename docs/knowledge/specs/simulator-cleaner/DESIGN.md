@@ -118,5 +118,5 @@ Grouping rules: Huérfanos (device not available), Datos sin dispositivo (folder
 
 - [x] Exact name of the new module entry in the module list of the developer mode: "Limpiador de simuladores".
 - [x] Placement of the six screens: when the user selects the "Limpiador de simuladores" item, the developer mode shows the module's full flow (Escaneo → Lista → Elegir qué conservar → Revisión → Progreso → Resultado).
-- [ ] Whether "Datos sin dispositivo" folders are individual rows or one aggregated row per folder.
+- [x] Whether "Datos sin dispositivo" folders are individual rows or one aggregated row per folder: **una fila por carpeta** (cada carpeta sin UDID en `Devices` es una fila dentro del grupo "Datos sin dispositivo").
 - [x] Naming of the model types in code: `CleanerDevice`, `CleanerRuntime`, `CleanupElement`, `CleanupPlan`, `CleanerScan` (module-local, to avoid collision with the existing `SimulatorDevice`/`SimulatorRuntime`).

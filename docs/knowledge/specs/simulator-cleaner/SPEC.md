@@ -69,7 +69,7 @@ Cada campo del modelo sale de un solo lugar; la app lee con `--json` y decodific
 
 ### Datos sin dispositivo
 
-Puede haber carpetas en `CoreSimulator/Devices` cuyo UDID no aparece en `simctl list`. Se muestran como un grupo aparte, "Datos sin dispositivo", con su tamaño, y se tratan como huérfanos.
+Puede haber carpetas en `CoreSimulator/Devices` cuyo UDID no aparece en `simctl list`. Se muestran como un grupo aparte, "Datos sin dispositivo", con una fila por carpeta y su tamaño, y se tratan como huérfanos.
 
 ## Notas de implementación
 
