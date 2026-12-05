@@ -39,6 +39,7 @@ struct FolderDetailView: View {
                     }
                     
                     Divider()
+                    .accessibilityHidden(true)
                 }
                 
                 // Size Overview - Consolidated with Statistics
@@ -81,6 +82,7 @@ struct FolderDetailView: View {
                         }
 
                         Divider()
+                        .accessibilityHidden(true)
 
                         // Additional stats in a compact grid
                         LazyVGrid(columns: [
@@ -115,6 +117,7 @@ struct FolderDetailView: View {
                                 Image(systemName: "arrow.up.forward.square")
                                     .foregroundStyle(.secondary)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                         .buttonStyle(.plain)
                         .padding(8)
@@ -130,6 +133,7 @@ struct FolderDetailView: View {
                                 Image(systemName: "doc.on.clipboard")
                                     .foregroundStyle(.secondary)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                         .buttonStyle(.plain)
                         .padding(8)

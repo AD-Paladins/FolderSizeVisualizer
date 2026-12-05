@@ -79,6 +79,8 @@ struct ResultsListView: View {
                         rowColor(for: folder.id)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Double-tap to scan this folder")
                     .onHover { isHovering in
                         hoveredID = isHovering ? folder.id : nil
                     }
