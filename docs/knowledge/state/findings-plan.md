@@ -38,6 +38,29 @@
 
 **Dependencias:** `DeveloperTool.homebrew`, `FileSystemHelper.runProcess`, `CommonArtifactDetectors.swift`.
 
+**Status:** done — commit `192f2b7` en la rama `feat/homebrew-report`. Build verde + 9/9 tests del parser.
+
+**Cómo quedó:**
+- Nuevo modelo `Models/HomebrewDependency.swift` (`nonisolated`, tipo puro) + parser
+  puro `parseBrewOutput(_:kind:)` (trim, ignora enblancos/`#`, dedup por nombre
+  exacto — los nombres de Homebrew son case-sensitive —, ordena case-insensitivamente),
+  con `displayText` y `kind.systemImage`.
+- `DeveloperArtifact`: campo propio `homebrewDependencies: [HomebrewDependency]?` (nil)
+  + método `applying(homebrewDependencies:)` que añade conteo al `explanationText`.
+  Se usó un campo **separado** de `installedPackages` para no disparar el gate
+  `isVenv` (ese sigue dependiendo solo de venv), así no aparece UI de Backup para Homebrew.
+- `CommonArtifactDetectors.detectHomebrewCache()` enriquece el Cellar con
+  `fetchInstalledDependencies()` (corre `brew list --formula` y `brew list --cask`,
+  timeout 20s, lista vacía si `brew` no es ejecutable) y `resolveBrewBinary()`.
+- `ArtifactDetailView.swift`: sección nueva "Homebrew Dependencies" (botón *Copy List*,
+  ≤15 filas inline sino scrollable), gata en `toolName == .homebrew`, antes del bloque venv.
+- Tests: `HomebrewArtifactDetectorTests.swift` (9 tests del parser).
+
+**Detalle menor:** `resolveBrewBinary` usa `DeveloperPaths.devToolPath(...)` con la
+  categoría `devTool`; funciona (binarios en `/opt/homebrew/bin`, `/usr/local/bin`),
+  pero conceptualmente un package manager no es `devTool`. Opcional: categoría
+  `packageManager` en `DeveloperPaths`.
+
 ---
 
 ## Tarea descartada (no implementar)
@@ -51,5 +74,5 @@ Rama creada por error. Idea: exportar el scan a PDF con `ImageRenderer`/`PDFPage
 ## Estado
 
 - [ ] T1: Benchmark de velocidad
-- [ ] T2: Reporte de dependencias Homebrew
+- [x] **T2: Reporte de dependencias Homebrew — implementado** ✅
 - [ ] PDF export: descartado
