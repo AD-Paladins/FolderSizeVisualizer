@@ -7,8 +7,9 @@ This project has **limited accessibility implementation**. A first pass added:
 - `.accessibilityLabel(...)` on icon-only buttons (e.g., "Reveal in Finder")
 - `.accessibilityElement(children: .combine)` on custom composite buttons/rows
   (folder rows in `ResultsListView`, "Open in Finder"/"Copy Path" in `FolderDetailView`,
-  `ToolSidebarRow`, `DocumentationLinkRow`)
+  `ToolSidebarRow`, `DocumentationLinkRow`, `StatCard`, `InfoRow`)
 - `.accessibilityHint(...)` on composite rows (e.g., folder rows: "Double-tap to scan this folder")
+  and on clipboard/copy buttons (e.g., "Copy Path", "Copy List")
 
 Most interactive elements still lack explicit accessibility labels, hints, or traits. VoiceOver support relies on SwiftUI defaults.
 

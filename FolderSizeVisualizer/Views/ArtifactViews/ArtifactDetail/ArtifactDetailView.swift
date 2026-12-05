@@ -80,6 +80,7 @@ struct ArtifactDetailView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .controlSize(.small)
+                                    .accessibilityHint("Copies the list to the clipboard")
                                 }
 
                                 if packages.count <= 15 {
@@ -131,6 +132,7 @@ struct ArtifactDetailView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .controlSize(.small)
+                                    .accessibilityHint("Copies the list to the clipboard")
                                 }
 
                                 if deps.count <= 15 {
