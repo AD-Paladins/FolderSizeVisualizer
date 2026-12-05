@@ -3,7 +3,7 @@
 ## Current State
 
 This project has **limited accessibility implementation**. A first pass added:
-- `.accessibilityHidden(true)` on decorative `Divider()` and bare `ProgressView()` instances
+- `.accessibilityHidden(true)` on decorative `Divider()`, bare `ProgressView()` and status icons (risk badge, backup status, safety status, `StatCard` icon)
 - `.accessibilityLabel(...)` on icon-only buttons (e.g., "Reveal in Finder")
 - `.accessibilityElement(children: .combine)` on custom composite buttons/rows
   (folder rows in `ResultsListView`, "Open in Finder"/"Copy Path" in `FolderDetailView`,

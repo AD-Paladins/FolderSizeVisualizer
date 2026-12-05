@@ -207,6 +207,7 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon)
+                .accessibilityHidden(true)
                     .foregroundStyle(color.gradient)
                     .font(.title3)
                 Spacer()
