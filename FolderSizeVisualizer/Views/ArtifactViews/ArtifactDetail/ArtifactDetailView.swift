@@ -43,6 +43,7 @@ struct ArtifactDetailView: View {
 
                         HStack(spacing: 6) {
                             Image(systemName: artifact.riskLevel.systemImage)
+                            .accessibilityHidden(true)
                             Text(artifact.riskLevel.displayName)
                                 .bold()
                         }
@@ -126,11 +127,13 @@ struct ArtifactDetailView: View {
                                     if let exists = backupExists {
                                         if exists {
                                             Image(systemName: "checkmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.green)
                                             Text("Backup saved")
                                                 .foregroundStyle(.secondary)
                                         } else {
                                             Image(systemName: "xmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.orange)
                                             Text("No backup — deletion requires one")
                                                 .foregroundStyle(.secondary)
@@ -197,6 +200,7 @@ struct ArtifactDetailView: View {
                     DetailSection(title: "Safety Status", icon: "shield") {
                         HStack {
                             Image(systemName: artifact.safeToDelete ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .accessibilityHidden(true)
                                 .foregroundStyle(artifact.safeToDelete ? .green : .red)
 
                             Text(artifact.safeToDelete ? "Safe to delete" : "Requires manual review")
