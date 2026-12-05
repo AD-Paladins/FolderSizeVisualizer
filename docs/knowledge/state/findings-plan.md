@@ -24,6 +24,8 @@
 
 **Dependencias:** `ArtifactScanService`, `DeveloperTool`, `FileSystemHelper`.
 
+**Status:** done — `FolderSizeVisualizerTests/ScanAllBenchmarkTests.swift`: helper `@MainActor` con `Date()` alrededor de `scanAll(progress:)`, grabación de mensajes de progreso con timestamps, reporte total + por detector (ms) impreso; test dedicado `scanAllReportsTotalAndPerDetectorTimingInMs`.
+
 ---
 
 ### T2 — Reporte de dependencias Homebrew instaladas
@@ -114,7 +116,7 @@ Rama creada por error. Idea: exportar el scan a PDF con `ImageRenderer`/`PDFPage
 
 ## Estado
 
-- [ ] T1: Benchmark de velocidad
+- [x] **T1: Benchmark de velocidad — implementado (ScanAllBenchmarkTests)** ✅
 - [x] **T2: Reporte de dependencias Homebrew — implementado** ✅
 - [x] **T3: iOS Simulator Scanning — reimplementado (commit 46909bf)** ✅
 - [ ] PDF export: descartado
