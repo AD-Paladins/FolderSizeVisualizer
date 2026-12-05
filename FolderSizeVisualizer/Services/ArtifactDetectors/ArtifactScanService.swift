@@ -15,6 +15,19 @@ actor ArtifactScanService {
         var archives: URL = URL(fileURLWithPath: "~/Library/Developer/Xcode/Archives").standardizedFileURL
         var simulatorRuntimesRoot: URL = URL(fileURLWithPath: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime").standardizedFileURL
         var assetsRoot: URL = URL(fileURLWithPath: "/System/Library/AssetsV2").standardizedFileURL
+        var simulatorDevices: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/CoreSimulator/Devices")
+        var simulatorLogs: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Logs/CoreSimulator")
+        var simulatorCache: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/CoreSimulator/Caches")
+        var simulatorDeviceTypes: URL = URL(fileURLWithPath: "/Library/Developer/CoreSimulator/Profiles/DeviceTypes")
+        var simulatorRuntimeAssets: URL = URL(fileURLWithPath: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime")
+        var simulatorXcodeDeviceSupport: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/Xcode/iOS DeviceSupport")
+        var simulatorXcodeDeviceLogs: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/Xcode/iOS Device Logs")
+        var simulatorDiskImages: URL = URL(fileURLWithPath: "/Library/Developer/DeveloperDiskImages")
 
         // Per-tool override roots (if user wants custom locations)
         var overrides: [String: URL] = [:]
@@ -50,7 +63,7 @@ actor ArtifactScanService {
 
     // MARK: - Path Overrides API
 
-    enum ToolPathKey: String { case xcodeDerivedData, xcodeArchives, simulatorRuntimes, assetsRoot, android, node, docker, homebrew, python, rust }
+    enum ToolPathKey: String { case xcodeDerivedData, xcodeArchives, simulatorRuntimes, assetsRoot, android, node, docker, homebrew, python, rust, simulatorDevices, simulatorLogs, simulatorCache, simulatorDeviceTypes, simulatorRuntimeAssets, simulatorXcodeDeviceSupport, simulatorXcodeDeviceLogs, simulatorDiskImages }
 
     func setOverride(_ url: URL, for key: ToolPathKey) {
         pathConfig.overrides[key.rawValue] = url
@@ -72,6 +85,22 @@ actor ArtifactScanService {
             return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorRuntimesRoot)
         case .assetsRoot:
             return pathConfig.url(for: key.rawValue, default: pathConfig.assetsRoot)
+        case .simulatorDevices:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDevices)
+        case .simulatorLogs:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorLogs)
+        case .simulatorCache:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorCache)
+        case .simulatorDeviceTypes:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDeviceTypes)
+        case .simulatorRuntimeAssets:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorRuntimeAssets)
+        case .simulatorXcodeDeviceSupport:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorXcodeDeviceSupport)
+        case .simulatorXcodeDeviceLogs:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorXcodeDeviceLogs)
+        case .simulatorDiskImages:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDiskImages)
         case .android, .node, .docker, .homebrew, .python, .rust:
             // For non-Xcode tools, provide the override only; callers decide sensible defaults
             return pathConfig.url(for: key.rawValue, default: FileManager.default.homeDirectoryForCurrentUser)
