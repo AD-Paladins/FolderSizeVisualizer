@@ -46,11 +46,19 @@ struct SimulatorCleanerScanScreen: View {
                     systemImage: "exclamationmark.triangle",
                     description: Text(message)
                 )
+                Button("Reintentar") {
+                    Task {
+                        await viewModel.startScan()
+                    }
+                }
             } else {
                 Text("Escaneo completado")
                 Text("\(viewModel.devices.count) dispositivos · \(viewModel.runtimes.count) versiones de iOS")
                 Text("Espacio libre: \(formatBytes(viewModel.freeDiskBytes))")
             }
+        }
+        .task {
+            await viewModel.startScan()
         }
     }
 }
