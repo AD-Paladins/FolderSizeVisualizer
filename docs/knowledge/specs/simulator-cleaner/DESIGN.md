@@ -120,3 +120,7 @@ Grouping rules: Huérfanos (device not available), Datos sin dispositivo (folder
 - [x] Placement of the six screens: when the user selects the "Limpiador de simuladores" item, the developer mode shows the module's full flow (Escaneo → Lista → Elegir qué conservar → Revisión → Progreso → Resultado).
 - [x] Whether "Datos sin dispositivo" folders are individual rows or one aggregated row per folder: **una fila por carpeta** (cada carpeta sin UDID en `Devices` es una fila dentro del grupo "Datos sin dispositivo").
 - [x] Naming of the model types in code: `CleanerDevice`, `CleanerRuntime`, `CleanupElement`, `CleanupPlan`, `CleanerScan` (module-local, to avoid collision with the existing `SimulatorDevice`/`SimulatorRuntime`).
+
+## Disk free space
+
+`DiskFreeSpace.availableBytes()` (`FolderSizeVisualizer/Utilities/DiskFreeSpace.swift`) es el fallback para obtener los bytes disponibles del volume raíz. La spec también menciona `volumeAvailableCapacityForImportantUsage` (propiedad de `URLResourceValues`, declarada en el interface de Foundation bajo `.../MacOSX.sdk/System/Library/Frameworks/Foundation.framework/Versions/C/Modules/Foundation.swiftmodule/arm64e-apple-macos.swiftinterface`); el cálculo por `statfs` se usa mientras esa API no esté disponible.
