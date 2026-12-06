@@ -29,8 +29,8 @@ Add the "Simulator Cleaner" module — implementing the "Limpiador de simuladore
 - [x] Spec (`SPEC.md`)
 - [x] Design (`DESIGN.md`)
 - [x] Tasks (`TASKS.md`)
-- [ ] Implement / Test / Verify
-- [ ] Archive (update `../../index.md`)
+- [x] Implement / Test / Verify
+- [x] Archive (update `../../index.md`)
 
 ## Open questions
 

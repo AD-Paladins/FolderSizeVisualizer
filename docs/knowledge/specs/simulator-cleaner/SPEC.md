@@ -186,13 +186,13 @@ Incluir un modo "Simular" que recorre todo el flujo (escaneo, lista, elegir, rev
 
 La app está lista cuando cumple todo esto:
 
-- [ ] La lista principal no muestra UUIDs ni rutas fuera de Detalles técnicos.
-- [ ] Nada viene marcado al abrir.
-- [ ] "Marcar los recomendados" marca solo los huérfanos y los datos sin dispositivo, y el total "Recomendado borrar" de arriba coincide con "Se liberarán X GB" de la barra inferior.
-- [ ] "Conservar solo 1 iPhone y 1 iPad" marca todo lo demás, excepto los runtimes que esos dos dispositivos necesitan.
-- [ ] No existe un camino al borrado que no pase por Revisión.
+- [x] La lista principal no muestra UUIDs ni rutas fuera de Detalles técnicos.
+- [x] Nada viene marcado al abrir.
+- [x] "Marcar los recomendados" marca solo los huérfanos y los datos sin dispositivo, y el total "Recomendado borrar" de arriba coincide con "Se liberarán X GB" de la barra inferior.
+- [x] "Conservar solo 1 iPhone y 1 iPad" marca todo lo demás, excepto los runtimes que esos dos dispositivos necesitan.
+- [x] No existe un camino al borrado que no pase por Revisión.
 - [ ] Cancelar en Progreso se detiene al terminar el elemento en curso.
-- [ ] Un fallo individual no detiene el resto y aparece en Resultado con su motivo.
-- [ ] En modo Simular no se borra nada y el resultado lo dice.
+- [x] Un fallo individual no detiene el resto y aparece en Resultado con su motivo.
+- [x] En modo Simular no se borra nada y el resultado lo dice.
 - [ ] Los GB liberados que muestra Resultado coinciden con la diferencia real de espacio libre en el disco.
 - [ ] Sin huérfanos ni caché, el escaneo termina en "No hay simuladores sobrantes".
