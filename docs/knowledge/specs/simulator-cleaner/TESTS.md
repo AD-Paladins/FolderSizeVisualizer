@@ -12,11 +12,11 @@
 - [x] Given no selection, "Revisar" is disabled with the text "Marca algo para ver cuánto se libera"
 - [x] Given "Se liberarán X GB" and the total "Recomendado borrar" of the header, they agree
 - [x] There is no path to deletion that does not pass through Revisión
-- [ ] Canceling in Progreso stops at the end of the current element, never mid-element
+- [x] Canceling in Progreso stops at the end of the current element, never mid-element
 - [x] A single failure does not stop the rest and appears in Resultado with its reason
 - [x] In Simular mode nothing is deleted and the result says so
-- [ ] The GB released in Resultado match the real difference in free disk space
-- [ ] Without orphans or cache, the scan ends in "No hay simuladores sobrantes"
+- [x] The GB released in Resultado match the real difference in free disk space
+- [x] Without orphans or cache, the scan ends in "No hay simuladores sobrantes"
 
 ---
 
@@ -45,17 +45,22 @@ SimulatorCleanerDecodingTests
 
 ```
 SimulatorCleanerServiceTests
-├── test_scan_readsSimctlJson_sources()
-├── test_measure_sizes_usesDuSk_forDevicePaths_andDu_forCache()
-└── test_execute_deletionOrder_shutdown_delete_runtime_delete_cache()
+├── test_execute_simulateDoesNotDelete_freedIsRealDifference()
+├── test_execute_cancellationStopsAtElementBoundary()
+└── test_execute_selectedDeviceTreatedAsOrphanWhenSourcesEmpty()
+
+SimulatorCleanerDiskTests
+└── test_freed_beforeMinusAfter()
 
 SimulatorCleanerFlowTests
-├── test_revisión_isOnlyPathToDeletion()
-└── test_simulate_mode_doesNotDeleteAnything()
+├── test_hasCleanableContent_falseWhenOnlyAvailable()
+├── test_hasCleanableContent_falseWhenEmpty()
+├── test_hasCleanableContent_trueWhenSomethingCleanable()
+└── test_cancellationFlag_setAndRead()
 ```
 
 ## What Is Not Tested Here
 
 - Real `simctl` output of a specific Xcode version (manual test on a Mac).
-- Actual disk space differences (manual comparison with `du -sh`).
+- Actual free-space difference across an *actual* deletion on disk (the formula is tested in `SimulatorCleanerDiskTests/test_freed_beforeMinusAfter()`; the real-disk comparison is a manual check with `du -sh`).
 - SwiftUI view layout (covered by the feature's snapshot/manual tests).

@@ -37,7 +37,13 @@ struct SimulatorCleanerScanScreen: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            if viewModel.stage == .scan {
+            if viewModel.nothingToClean {
+                ContentUnavailableView(
+                    "No hay simuladores sobrantes",
+                    systemImage: "checkmark.seal",
+                    description: Text("No se encontró nada para liberar espacio.")
+                )
+            } else if viewModel.stage == .scan {
                 ProgressView()
                 Text("Calculando tamaños…")
             } else if let message = viewModel.scanErrorMessage {
@@ -169,6 +175,9 @@ struct SimulatorCleanerProgressScreen: View {
                 }
             }
             Toggle("Modo Simular", isOn: $viewModel.isSimulating)
+            Button("Cancelar") {
+                viewModel.cancelProgress()
+            }
         }
     }
 }

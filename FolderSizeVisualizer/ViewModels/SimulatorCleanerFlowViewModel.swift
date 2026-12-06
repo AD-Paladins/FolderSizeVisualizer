@@ -43,6 +43,11 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     @Published var progressSteps: [ProgressStep] = []
     @Published var result: FlowResult?
     @Published var scanErrorMessage: String?
+    /// La spec: si el escaneo no encuentra nada que limpiar, el flujo termina
+    /// en el estado "No hay simuladores sobrantes" (se queda en la pantalla de escaneo).
+    @Published var nothingToClean = false
+    /// Flag de cancelación para "cancelar en Progreso" (VM @MainActor <-> actor).
+    private let cancellationFlag = CancellationFlag()
 
     // MARK: - Initial state
 
@@ -98,6 +103,11 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
             self.runtimes = runtimes
             self.elements = scan.toCleanupElements()
             self.freeDiskBytes = DiskFreeSpace.availableBytes()
+            self.nothingToClean = !self.elements.hasCleanableContent
+            guard !self.nothingToClean else {
+                // Sin nada que limpiar, el escaneo termina en "No hay simuladores sobrantes".
+                return
+            }
             self.stage = .list
         } catch {
             self.scanErrorMessage = "No se pudo leer la información de simuladores: \(error)"
@@ -138,6 +148,12 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
         stage = .list
     }
 
+    /// Cancela el borrado en Progreso: el servicio verifica el flag entre
+    /// operaciones, así la operación en curso termina y la siguiente se salta.
+    func cancelProgress() {
+        cancellationFlag.set(true)
+    }
+
     func startReview() {
         guard hasSelection else { return }
         stage = .review
@@ -174,14 +190,26 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     ]
 
     private func runProgressSteps() async {
+        // Capturamos el flag (Sendable) en vez de `self`: es leído desde el actor
+        // de borrado, y evita una carrera sobre el @MainActor VM.
+        let flag = cancellationFlag
         for step in progressSteps {
+            // Cancelación: detener al fin del elemento en curso (194).
+            guard !flag.value else {
+                setStep(step.id, status: .failed)
+                break
+            }
             setStep(step.id, status: .running)
             try? await Task.sleep(nanoseconds: 300_000_000)
             setStep(step.id, status: .done)
         }
-        let outcome = await SimulatorCleanerDeletionService().execute(elements: elements, simulate: isSimulating)
+        let outcome = await SimulatorCleanerDeletionService().execute(
+            elements: elements,
+            simulate: isSimulating,
+            isCanceled: { flag.value }
+        )
         result = FlowResult(
-            freedBytes: totalSelectedBytes,
+            freedBytes: outcome.freedBytes,
             failures: outcome.failures,
             isSimulated: isSimulating
         )

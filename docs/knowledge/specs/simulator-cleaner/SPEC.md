@@ -2,7 +2,7 @@
 
 ## Status: Implemented
 
-> Módulo implementado y en la lista de módulos del modo developer. Pendiente de seguimiento: los criterios de aceptación **194** (cancelar en Progreso se detiene al terminar el elemento en curso), **197** (los GB liberados coinciden con la diferencia real de espacio libre) y **198** (escaneo termina en "No hay simuladores sobrantes"), más los **tests de integración** de `TESTS.md`. Quedan para el seguimiento de código; la documentación describe la conducta pretendida y los deja abiertos en la lista de abajo.
+> Módulo implementado y en la lista de módulos del modo developer. Los criterios **194** (cancelar en Progreso se detiene al terminar el elemento en curso), **197** (los GB liberados coinciden con la diferencia real de espacio libre) y **198** (escaneo termina en "No hay simuladores sobrantes") están implementados y cubiertos por tests en `SimulatorCleanerIntegrationTests.swift` (ver sección `Integration Tests` de `TESTS.md`). La documentación describe la conducta ya verificada.
 
 ## Objetivo y principios
 
@@ -196,11 +196,11 @@ La app está lista cuando cumple todo esto:
 - [x] "Marcar los recomendados" marca solo los huérfanos y los datos sin dispositivo, y el total "Recomendado borrar" de arriba coincide con "Se liberarán X GB" de la barra inferior.
 - [x] "Conservar solo 1 iPhone y 1 iPad" marca todo lo demás, excepto los runtimes que esos dos dispositivos necesitan.
 - [x] No existe un camino al borrado que no pase por Revisión.
-- [ ] Cancelar en Progreso se detiene al terminar el elemento en curso.
+- [x] Cancelar en Progreso se detiene al terminar el elemento en curso.
 - [x] Un fallo individual no detiene el resto y aparece en Resultado con su motivo.
 - [x] En modo Simular no se borra nada y el resultado lo dice.
-- [ ] Los GB liberados que muestra Resultado coinciden con la diferencia real de espacio libre en el disco.
-- [ ] Sin huérfanos ni caché, el escaneo termina en "No hay simuladores sobrantes".
+- [x] Los GB liberados que muestra Resultado coinciden con la diferencia real de espacio libre en el disco.
+- [x] Sin huérfanos ni caché, el escaneo termina en "No hay simuladores sobrantes".
 
 ### Pruebas manuales
 

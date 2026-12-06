@@ -83,3 +83,31 @@ struct CleanerScan: Sendable {
     let dataWithoutDeviceElements: [CleanupElement]
     let freeDiskBytes: Int64?
 }
+
+// MARK: - Cancelación
+
+/// Flag de cancelación seguro entre hilos (VM en `@MainActor` ↔ actor de borrado).
+/// Lo usa el criterio "cancelar en Progreso": el servicio lo verifica entre
+/// operaciones, nunca a la mitad de una.
+nonisolated final class CancellationFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage = false
+    nonisolated var value: Bool {
+        lock.lock(); defer { lock.unlock() }; return storage
+    }
+    nonisolated func set(_ newValue: Bool) {
+        lock.lock(); storage = newValue; lock.unlock()
+    }
+}
+
+// MARK: - Consulta de escaneo
+
+extension Array where Element == CleanupElement {
+    /// La spec dice que el escaneo termina en "No hay simuladores sobrantes"
+    /// cuando no hay nada que limpiar: ningún huérfano, ningún dato sin
+    /// dispositivo, ningún runtime viejo ni la caché. Los dispositivos
+    /// disponibles tienen recomendación `.none` y NO cuentan como sobrantes.
+    var hasCleanableContent: Bool {
+        contains { $0.recommendation != .none }
+    }
+}
