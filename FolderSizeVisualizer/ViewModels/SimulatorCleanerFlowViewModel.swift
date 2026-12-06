@@ -178,11 +178,13 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 300_000_000)
             setStep(step.id, status: .done)
         }
+        let outcome = await SimulatorCleanerDeletionService().execute(elements: elements, simulate: isSimulating)
         result = FlowResult(
             freedBytes: totalSelectedBytes,
-            failures: [],
+            failures: outcome.failures,
             isSimulated: isSimulating
         )
+        self.freeDiskBytes = outcome.freeDiskBytes
         stage = .result
     }
 
