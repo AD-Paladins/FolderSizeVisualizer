@@ -37,4 +37,4 @@ Add the "Simulator Cleaner" module — implementing the "Limpiador de simuladore
 Resolved:
 
 - Exact name of the new module entry in the module list of the developer mode: **"Limpiador de simuladores"**.
-- Placement of the six screens: when the user selects the "Limpiador de simuladores" item, the app's developer mode shows the module's full flow (Escaneo → Lista → Elegir qué conservar → Revisión → Progreso → Resultado).
+- Placement of the six screens: the "Limpiador de simuladores" item enters the tool list like the other tools (a `ToolArtifactSummary` with zero artifacts); the developer mode does not show the module's full flow in place of the standard tool detail (the flow files exist but are not wired into the developer mode).
