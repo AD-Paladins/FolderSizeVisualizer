@@ -135,7 +135,7 @@ actor SimulatorCleanerDeletionService {
 
 // MARK: - Log auxiliar
 
-private final class DeletionLog {
+private nonisolated final class DeletionLog {
     var records: [SimulatorCleanerDeletionRecord] = []
     var failures: [String] = []
 

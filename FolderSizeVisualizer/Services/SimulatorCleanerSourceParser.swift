@@ -7,11 +7,11 @@ import Foundation
 
 // MARK: - DTOs for `simctl ... --json` outputs
 
-private struct DevicesResponse: Decodable {
+private nonisolated struct DevicesResponse: Decodable {
     let devices: [String: [DeviceDTO]]
 }
 
-private struct DeviceDTO: Decodable {
+private nonisolated struct DeviceDTO: Decodable {
     let udid: String
     let name: String
     let state: String
@@ -19,11 +19,11 @@ private struct DeviceDTO: Decodable {
     let dataPath: String?
 }
 
-private struct RuntimesResponse: Decodable {
+private nonisolated struct RuntimesResponse: Decodable {
     let runtimes: [RuntimeDTO]
 }
 
-private struct RuntimeDTO: Decodable {
+private nonisolated struct RuntimeDTO: Decodable {
     let identifier: String
     let version: String
     let name: String?
@@ -31,7 +31,7 @@ private struct RuntimeDTO: Decodable {
 }
 
 // `simctl runtime list --json` devuelve un diccionario { identificador: RuntimeImageDTO }
-private struct RuntimeImageDTO: Decodable {
+private nonisolated struct RuntimeImageDTO: Decodable {
     let identifier: String
     let version: String?
     let sizeBytes: Int64?
@@ -40,7 +40,7 @@ private struct RuntimeImageDTO: Decodable {
 
 // MARK: - Parsing
 
-enum SimulatorCleanerSourceParser {
+nonisolated enum SimulatorCleanerSourceParser {
 
     /// Decodifica `xcrun simctl list devices --json`.
     static func parseDevices(from data: Data) throws -> [CleanerDevice] {

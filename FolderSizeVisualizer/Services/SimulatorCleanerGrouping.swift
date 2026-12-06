@@ -13,17 +13,15 @@ extension CleanerScan {
     func toCleanupElements() -> [CleanupElement] {
         var elements: [CleanupElement] = []
 
-        // Dispositivos: huérfanos -> "Recomendado borrar";
-        // disponibles -> sin etiqueta.
-        for device in devices {
-            let isOrphan = device.isOrphan
+        // Huérfanos -> "Recomendado borrar".
+        for device in devices where device.isOrphan {
             elements.append(CleanupElement(
                 id: "device-\(device.udid)",
                 kind: .device,
                 name: device.name,
                 bytes: device.sizeBytes,
-                reason: isOrphan ? "Sin usar: Xcode ya no lo reconoce" : nil,
-                recommendation: isOrphan ? .recommended : .none,
+                reason: "Sin usar: Xcode ya no lo reconoce",
+                recommendation: .recommended,
                 isSelected: false,
                 isBlocked: false
             ))
@@ -41,6 +39,20 @@ extension CleanerScan {
                 bytes: runtime.sizeBytes,
                 reason: "No es la versión más reciente de su plataforma",
                 recommendation: .optional,
+                isSelected: false,
+                isBlocked: false
+            ))
+        }
+
+        // Disponibles -> sin etiqueta.
+        for device in devices where !device.isOrphan {
+            elements.append(CleanupElement(
+                id: "device-\(device.udid)",
+                kind: .device,
+                name: device.name,
+                bytes: device.sizeBytes,
+                reason: nil,
+                recommendation: .none,
                 isSelected: false,
                 isBlocked: false
             ))

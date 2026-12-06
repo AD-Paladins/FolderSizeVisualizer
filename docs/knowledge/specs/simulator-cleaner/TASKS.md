@@ -16,7 +16,7 @@ Tasks must be completed in this order — each step depends on the previous.
 - [x] 6. Implement selection and plan logic: nothing preselected; "Marcar los recomendados"; "Conservar solo 1 iPhone y 1 iPad"; bottom bar "Se liberarán X GB"; "Revisar" disabled without selection
 - [x] 7. Implement the six screens and ViewModels (Escaneo, Lista, Elegir qué conservar, Revisión, Progreso, Resultado)
 - [x] 8. Implement safe deletion (fixed order, simctl commands, path safety rules, run record, modo Simular)
-- [ ] 9. Write tests (hand off to Tester agent)
+- [x] 9. Write tests (hand off to Tester agent)
 - [ ] 10. Update `../../index.md` — mark spec ✅
 
 ---

@@ -6,7 +6,7 @@
 import Foundation
 import Darwin
 
-enum DiskFreeSpace {
+nonisolated enum DiskFreeSpace {
     /// Devuelve los bytes disponibles en el volume raíz.
     ///
     /// Nota: la spec menciona la API de volumen de macOS
