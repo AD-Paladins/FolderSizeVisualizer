@@ -208,6 +208,11 @@ actor ArtifactScanService {
             }
         }
         
+        // El módulo "Limpiador de simuladores" entra a la lista de objetos
+        // como los demás herramientas (sin artefactos propios).
+        let cleanerSummary = await ToolArtifactSummary(tool: .simulatorCleaner, artifacts: [])
+        allToolSummaries.append(cleanerSummary)
+
         // Calculate totals
         let totalSize = allToolSummaries.reduce(0) { $0 + $1.totalSize }
         let totalSafeToDelete = allToolSummaries.reduce(0) { $0 + $1.safeToDeleteSize }
