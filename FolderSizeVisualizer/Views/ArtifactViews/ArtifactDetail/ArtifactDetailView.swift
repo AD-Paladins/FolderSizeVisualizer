@@ -240,6 +240,21 @@ struct ArtifactDetailView: View {
                         }
                     }
 
+                    // Recommendation
+                    if let recommendation = artifact.recommendation {
+                        DetailSection(title: "Recommendation", icon: "hand.point.up.fill") {
+                            HStack {
+                                Image(systemName: recommendationIcon(for: recommendation))
+                                    .foregroundStyle(recommendationColor(for: recommendation))
+
+                                Text(recommendation.displayText)
+                                    .font(.body)
+
+                                Spacer()
+                            }
+                        }
+                    }
+
                     // Safety status
                     DetailSection(title: "Safety Status", icon: "shield") {
                         HStack {
@@ -332,6 +347,22 @@ struct ArtifactDetailView: View {
         } catch {
             print("Failed to write backup: \(error)")
             backupError = error.localizedDescription
+        }
+    }
+
+    private func recommendationIcon(for recommendation: CleanupRecommendation) -> String {
+        switch recommendation {
+        case .recommended: return "hand.point.up.fill"
+        case .optional: return "questionmark.circle.fill"
+        case .none: return "hand.point.down.fill"
+        }
+    }
+
+    private func recommendationColor(for recommendation: CleanupRecommendation) -> Color {
+        switch recommendation {
+        case .recommended: return .green
+        case .optional: return .orange
+        case .none: return .secondary
         }
     }
 

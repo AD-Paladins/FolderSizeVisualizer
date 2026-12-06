@@ -95,7 +95,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
 // MARK: - Developer Artifact
 
 /// Represents a single artifact created by a developer tool
-struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
+nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
     let id: UUID
     let toolName: DeveloperTool
     let artifactType: String
@@ -110,6 +110,10 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
     /// Installed Homebrew dependencies (formulas + casks) reported by `brew list`.
     /// `nil` when the list could not be determined (e.g. Homebrew not runnable).
     let homebrewDependencies: [HomebrewDependency]?
+    /// Recommendation for this artifact (e.g. from the Simulator Cleaner rules).
+    /// `nil` for artifacts without a specific recommendation (all non-simulator
+    /// artifacts). Exposed for the UI to show it in the list (S12).
+    let recommendation: CleanupRecommendation?
 
     init(
         id: UUID = UUID(),
@@ -123,7 +127,8 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         explanationText: String,
         underlyingPaths: [URL],
         installedPackages: [String]? = nil,
-        homebrewDependencies: [HomebrewDependency]? = nil
+        homebrewDependencies: [HomebrewDependency]? = nil,
+        recommendation: CleanupRecommendation? = nil
     ) {
         self.id = id
         self.toolName = toolName
@@ -137,6 +142,7 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         self.underlyingPaths = underlyingPaths
         self.installedPackages = installedPackages
         self.homebrewDependencies = homebrewDependencies
+        self.recommendation = recommendation
     }
 
     /// Returns a copy of this artifact with the Homebrew dependency list set.
@@ -161,7 +167,8 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
             explanationText: enrichedExplanation,
             underlyingPaths: underlyingPaths,
             installedPackages: installedPackages,
-            homebrewDependencies: homebrewDependencies
+            homebrewDependencies: homebrewDependencies,
+            recommendation: recommendation
         )
     }
     

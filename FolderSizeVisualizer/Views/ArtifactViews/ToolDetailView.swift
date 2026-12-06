@@ -171,21 +171,8 @@ struct ToolDetailView: View {
                     Divider()
                     
                     // Artifacts list
-                    VStack(spacing: 12) {
-                        ForEach(summary.artifacts) { artifact in
-                            ArtifactCard(
-                                artifact: artifact,
-                                onDelete: {
-                                    artifactToDelete = artifact
-                                    showDeleteConfirmation = true
-                                },
-                                onSelect: {
-                                    viewModel.selectArtifact(artifact)
-                                }
-                            )
-                        }
-                    }
-                    .padding(.horizontal)
+                    artifactsList(artifacts: summary.artifacts)
+                        .padding(.horizontal)
                 } else {
                     ContentUnavailableView(
                         "No Data Available",
@@ -231,6 +218,36 @@ struct ToolDetailView: View {
             analysisResult = cachedAIResults[tool]
             analysisError = cachedAIErrors[tool]
             isAnalyzingWithAI = false
+        }
+    }
+
+    // S13: lista de artefactos — agrupada para .iosSimulator, plana para el resto.
+    @ViewBuilder
+    private func artifactsList(artifacts: [DeveloperArtifact]) -> some View {
+        if tool == .iosSimulator {
+            SimulatorArtifactGroupsView(
+                artifacts: artifacts,
+                onDelete: { a in
+                    artifactToDelete = a
+                    showDeleteConfirmation = true
+                },
+                onSelect: { a in
+                    viewModel.selectArtifact(a)
+                }
+            )
+        } else {
+            ForEach(artifacts) { artifact in
+                ArtifactCard(
+                    artifact: artifact,
+                    onDelete: {
+                        artifactToDelete = artifact
+                        showDeleteConfirmation = true
+                    },
+                    onSelect: {
+                        viewModel.selectArtifact(artifact)
+                    }
+                )
+            }
         }
     }
 }
@@ -489,6 +506,38 @@ struct AIResultView: View {
 
 
 
+
+// MARK: - Grouped artifacts (Camino A: .iosSimulator)
+
+/// Lista de artefactos de simuladores agrupados (devices / runtimes / caches /
+/// dataWithoutDevice) con un encabezado por grupo. Cada grupo usa el diseño
+/// existente `ArtifactCard`.
+private struct SimulatorArtifactGroupsView: View {
+    let artifacts: [DeveloperArtifact]
+    let onDelete: (DeveloperArtifact) -> Void
+    let onSelect: (DeveloperArtifact) -> Void
+
+    var body: some View {
+        let groups = ArtifactGrouping.simulatorArtifactGroups(artifacts: artifacts)
+        return VStack(spacing: 12) {
+            ForEach(groups, id: \ArtifactGroup.id) { group in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(group.title)
+                        .font(.title2)
+                        .bold()
+                        .padding(.top, 4)
+                    ForEach(group.artifacts) { artifact in
+                        ArtifactCard(
+                            artifact: artifact,
+                            onDelete: { onDelete(artifact) },
+                            onSelect: { onSelect(artifact) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 #Preview {
     NavigationStack {

@@ -45,10 +45,22 @@ enum CleanupElementKind: String {
     case cache
 }
 
-enum CleanupRecommendation: String {
+enum CleanupRecommendation: String, Codable {
     case recommended
     case optional
     case none
+
+    /// Etiqueta concisa mostrada en el detalle del artefacto.
+    var displayText: String {
+        switch self {
+        case .recommended:
+            return "Recommended to clean"
+        case .optional:
+            return "Optional — remove it if you want to free space"
+        case .none:
+            return "Not recommended — review before removing"
+        }
+    }
 }
 
 /// Elemento de limpieza según la spec.
