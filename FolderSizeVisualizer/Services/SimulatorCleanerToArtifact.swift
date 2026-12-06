@@ -59,6 +59,16 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
             let riskLevel: ArtifactRiskLevel
             let rebuildCostEstimate: String
 
+            // Identifica el dispositivo en la celda (nombre + OS, o
+            // nombre + motivo si no está disponible): la celda no puede
+            // decir sólo "Simulator Device" sin saber qué simulador es.
+            let subtitle: String
+            if isOrphan {
+                subtitle = device.name + (device.availabilityError.map { " — \($0)" } ?? "")
+            } else {
+                subtitle = device.osVersion.map { "\(device.name) · \($0)" } ?? device.name
+            }
+
             if isOrphan {
                 // S5: huérfano → borrable, "No está disponible".
                 artifactType = "Unavailable Device"
@@ -88,7 +98,8 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     lastUsedDate: nil,
                     explanationText: reason ?? "",
                     underlyingPaths: [devicePath(udid: device.udid)],
-                    recommendation: recommendation
+                    recommendation: recommendation,
+                    simulatorArtifactSubtitle: subtitle
                 )
             )
         }
@@ -126,7 +137,8 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     lastUsedDate: nil,
                     explanationText: "No es la versión más reciente de su plataforma",
                     underlyingPaths: [],
-                    recommendation: .optional
+                    recommendation: .optional,
+                    simulatorArtifactSubtitle: runtime.name
                 )
             )
         }

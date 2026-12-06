@@ -114,6 +114,11 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
     /// `nil` for artifacts without a specific recommendation (all non-simulator
     /// artifacts). Exposed for the UI to show it in the list (S12).
     let recommendation: CleanupRecommendation?
+    /// Human-readable subtitle for simulator artifacts shown under the artifact
+    /// type in the card: a device's "name · OS" (e.g. "iPhone 12 · 17.2"), an
+    /// unavailable device "name · <reason>", or a runtime name (e.g. "iOS 18.2").
+    /// `nil` for non-simulator artifacts.
+    let simulatorArtifactSubtitle: String?
 
     init(
         id: UUID = UUID(),
@@ -128,7 +133,8 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
         underlyingPaths: [URL],
         installedPackages: [String]? = nil,
         homebrewDependencies: [HomebrewDependency]? = nil,
-        recommendation: CleanupRecommendation? = nil
+        recommendation: CleanupRecommendation? = nil,
+        simulatorArtifactSubtitle: String? = nil
     ) {
         self.id = id
         self.toolName = toolName
@@ -143,6 +149,7 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
         self.installedPackages = installedPackages
         self.homebrewDependencies = homebrewDependencies
         self.recommendation = recommendation
+        self.simulatorArtifactSubtitle = simulatorArtifactSubtitle
     }
 
     /// Returns a copy of this artifact with the Homebrew dependency list set.
@@ -168,7 +175,8 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
             underlyingPaths: underlyingPaths,
             installedPackages: installedPackages,
             homebrewDependencies: homebrewDependencies,
-            recommendation: recommendation
+            recommendation: recommendation,
+            simulatorArtifactSubtitle: simulatorArtifactSubtitle
         )
     }
     

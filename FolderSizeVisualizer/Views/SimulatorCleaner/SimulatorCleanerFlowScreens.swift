@@ -27,6 +27,9 @@ struct SimulatorCleanerFlowView: View {
                 SimulatorCleanerResultScreen(viewModel: viewModel)
             }
         }
+        .task {
+            viewModel.reset()
+        }
     }
 }
 

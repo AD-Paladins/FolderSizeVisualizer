@@ -272,6 +272,12 @@ struct ArtifactCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(artifact.artifactType)
                         .font(.headline)
+
+                    if let subtitle = artifact.simulatorArtifactSubtitle {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .bold()
+                    }
                     
                     if let lastUsed = artifact.lastUsedDate {
                         Text("Last used \(lastUsed.formatted(.relative(presentation: .named)))")
@@ -360,7 +366,7 @@ struct ArtifactCard: View {
         .onHover { hovering in
             isHovered = hovering
         }
-        .padding()
+        .padding(8)
         .background(isHovered ? Color(NSColor.controlBackgroundColor).opacity(0.95) : Color(NSColor.controlBackgroundColor))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -521,7 +527,7 @@ private struct SimulatorArtifactGroupsView: View {
         let groups = ArtifactGrouping.simulatorArtifactGroups(artifacts: artifacts)
         return VStack(spacing: 12) {
             ForEach(groups, id: \ArtifactGroup.id) { group in
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(group.title)
                         .font(.title2)
                         .bold()
