@@ -1,6 +1,6 @@
 # Plan: Limpiador de simuladores (Simulator Cleaner)
 
-> Status: Draft
+> Status: Implemented — phases Explore → Spec → Design → Tasks → Implement / Test / Verify all complete. Three acceptance criteria (cancel in Progreso, GB released = real disk difference, "No hay simuladores sobrantes") and the integration tests of `TESTS.md` are deferred to a follow-up.
 
 ## Objective
 

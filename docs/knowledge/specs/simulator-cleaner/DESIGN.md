@@ -1,6 +1,6 @@
 # Design: Limpiador de simuladores (Simulator Cleaner)
 
-> Status: Draft — open questions must be resolved before implementation begins.
+> Status: Implemented — open questions resolved and implementation started; three acceptance criteria (cancel in Progreso, GB released = real disk difference, "No hay simuladores sobrantes") and the integration tests of `TESTS.md` are deferred to a follow-up (tracked as open in `SPEC.md` / `TESTS.md`).
 
 ## Core Types
 
@@ -75,7 +75,7 @@ struct CleanerScan: Sendable {
 ## Service Interfaces
 
 ```swift
-actor SimulatorCleanerService {
+actor SimulatorCleanerDeletionService {
     // Escaneo: reúne dispositivos, runtimes, caché, datos sin dispositivo y espacio libre
     func scan(progress: @Sendable @escaping (Double, String) async -> Void) async throws -> CleanerScan
 
@@ -89,13 +89,15 @@ actor SimulatorCleanerService {
 
 Deletion operations (fixed order): re-scan → `simctl shutdown <UDID>` → `simctl delete <UDID>` (orphans: `simctl delete unavailable`) → delete data-without-device folders (only if UDID still absent) → `simctl runtime delete <id>` (only if no preserved device depends on it) → delete cache folder (exact path) → re-measure disk free.
 
+> Estructura real en código (el diseño previo decía `SimulatorCleanerService`): `SimulatorCleanerDeletionService` (actor, borrado seguro) en `Services/SimulatorCleanerDeletionService.swift`; parseo y medición en `Services/SimulatorCleanerSourceParser.swift`, `Services/SimulatorCleanerSizeMeasurement.swift`, `Services/SimulatorCleanerGrouping.swift`, `Services/SimulatorCleanerSelection.swift`; y el flujo de 6 pantallas en `ViewModels/SimulatorCleanerFlowViewModel.swift` + `Views/SimulatorCleaner/SimulatorCleanerFlowScreens.swift`.
+
 ## Data Flow
 
 ```
 SwiftUI Views (6 screens: Escaneo, Lista, Elegir qué conservar, Revisión, Progreso, Resultado)
     │ ViewModel (@Observable, MainActor)
     ▼
-SimulatorCleanerService (actor)
+SimulatorCleanerDeletionService (actor)
     │ Sources (own): Process + `simctl ... --json` (Codable, optional fields),
     │               du -sk / du (sizes), macOS volume API (free space)
     ▼

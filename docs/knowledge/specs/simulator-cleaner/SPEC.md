@@ -1,6 +1,8 @@
 # SPEC: Limpiador de simuladores (módulo Simulator Cleaner)
 
-## Status: Draft
+## Status: Implemented
+
+> Módulo implementado y en la lista de módulos del modo developer. Pendiente de seguimiento: los criterios de aceptación **194** (cancelar en Progreso se detiene al terminar el elemento en curso), **197** (los GB liberados coinciden con la diferencia real de espacio libre) y **198** (escaneo termina en "No hay simuladores sobrantes"), más los **tests de integración** de `TESTS.md`. Quedan para el seguimiento de código; la documentación describe la conducta pretendida y los deja abiertos en la lista de abajo.
 
 ## Objetivo y principios
 
@@ -51,6 +53,8 @@ Cuatro entidades cubren el módulo; la interfaz lee solo de ellas y nunca de rut
 | Caché de simuladores | Opcional | Se regenera sola |
 | Runtime viejo | Opcional | Depende de qué dispositivos se queden |
 | Dispositivo disponible | Sin etiqueta | Funciona con el Xcode actual; el usuario decide |
+
+La regla de "runtime viejo" es un valor por defecto; conviene dejarla ajustable.
 
 Nada viene marcado al abrir. El botón "Marcar los recomendados" marca solo las filas con la etiqueta "Recomendado borrar".
 
@@ -177,6 +181,7 @@ El texto en pantalla nunca usa términos de Xcode sin traducirlos; este es el gl
 - **Solo hay un iPhone o ningún iPad:** la pantalla de elegir muestra solo lo que existe, sin obligar a escoger.
 - **Dos dispositivos con el mismo nombre y versión:** se distinguen con los últimos 4 caracteres del ID, en gris.
 - **Varias copias de Xcode:** la app lee del Xcode activo (`xcode-select -p`) y muestra cuál es, arriba, en la lista.
+- **Xcode se actualiza con la app abierta:** el botón "Volver a escanear" siempre está disponible.
 
 ## Modo Simular
 
@@ -196,3 +201,20 @@ La app está lista cuando cumple todo esto:
 - [x] En modo Simular no se borra nada y el resultado lo dice.
 - [ ] Los GB liberados que muestra Resultado coinciden con la diferencia real de espacio libre en el disco.
 - [ ] Sin huérfanos ni caché, el escaneo termina en "No hay simuladores sobrantes".
+
+### Pruebas manuales
+
+- Una Mac con varias versiones viejas de Xcode, en modo Simular y luego borrando de verdad.
+- Una Mac con Xcode recién instalado, casi sin nada que limpiar.
+- Un dispositivo encendido durante el borrado.
+- Dos copias de Xcode instaladas.
+- Comparar los tamaños mostrados con `du -sh` en Terminal.
+
+## Referencia: otros módulos
+
+Archives, DerivedData y iOS DeviceSupport no son simuladores y tienen su propia spec: [Spec: Limpiador de archivos de Xcode](https://claude.ai/artifact/THTFEDbzAYswvdJhqMTufV). Ambos módulos comparten:
+
+- Nada viene marcado; la app solo recomienda.
+- El mismo flujo: lista, revisión, progreso, resultado.
+- El mismo formato de tamaños y el mismo estilo de textos en pantalla.
+- Rutas y UUIDs solo en Detalles técnicos.
