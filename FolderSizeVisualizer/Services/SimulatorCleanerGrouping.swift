@@ -82,3 +82,23 @@ private func versionIsNewer(_ a: String?, _ b: [Int]) -> Bool {
     }
     return aComponents.count > b.count
 }
+
+// MARK: - Datos sin dispositivo
+
+/// Crea un elemento de limpieza por cada carpeta que no corresponde a ningún dispositivo.
+enum SimulatorCleanerDataWithoutDevice {
+    static func elements(from urls: [URL]) -> [CleanupElement] {
+        urls.map { url in
+            CleanupElement(
+                id: "data-\(url.lastPathComponent)",
+                kind: .device,
+                name: url.lastPathComponent.isEmpty ? "Carpeta sin UDID" : url.lastPathComponent,
+                bytes: nil,
+                reason: "No pertenece a ningún simulador",
+                recommendation: .recommended,
+                isSelected: false,
+                isBlocked: false
+            )
+        }
+    }
+}
