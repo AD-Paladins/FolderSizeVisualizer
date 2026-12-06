@@ -11,7 +11,7 @@ Tasks must be completed in this order — each step depends on the previous.
 - [ ] 1. Resolve open questions in `DESIGN.md` and get sign-off
 - [x] 2. Define module-local model types (`CleanerDevice`, `CleanerRuntime`, `CleanupElement`, `CleanupPlan`) with motivo/recomendación logic
 - [x] 3. Implement source parsing: `simctl ... --json` via Process, `Codable` with optional fields; runtimes from `simctl list runtimes --json` and `simctl runtime list --json`; datos sin dispositivo (folders in `Devices` without UDID in simctl
-- [ ] 4. Implement size measurement: `du -sk` for device data paths, `du` for the cache, disk free space via the macOS volume API; async measurement with "calculando…" rows
+- [x] 4. Implement size measurement: `du -sk` for device data paths, `du` for the cache, disk free space via the macOS volume API; async measurement with "calculando…" rows
 - [ ] 5. Implement grouping by motivo (Huérfanos, Datos sin dispositivo, Runtimes viejos, Disponibles, Caché) and recommendation labels
 - [ ] 6. Implement selection and plan logic: nothing preselected; "Marcar los recomendados"; "Conservar solo 1 iPhone y 1 iPad"; bottom bar "Se liberarán X GB"; "Revisar" disabled without selection
 - [ ] 7. Implement the six screens and ViewModels (Escaneo, Lista, Elegir qué conservar, Revisión, Progreso, Resultado)
