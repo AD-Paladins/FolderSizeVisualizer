@@ -126,6 +126,22 @@ struct ArtifactSidebarView: View {
                     .foregroundStyle(.secondary)
             }
             
+            // Módulo Limpiador de simuladores (no forma parte del escaneo de artefactos)
+            Button {
+                viewModel.selectTool(.simulatorCleaner)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: DeveloperTool.simulatorCleaner.systemImage)
+                        .font(.title3)
+                    Text("Limpiador de simuladores")
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+                .padding(.horizontal, 12)
+            }
+            .buttonStyle(.bordered)
+            .padding(.bottom, 4)
+            
             Spacer()
             
             // Summary section

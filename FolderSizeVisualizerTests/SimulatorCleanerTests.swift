@@ -175,6 +175,11 @@ struct SimulatorCleanerSelectionTests {
         #expect(selectedIDs.contains("device-C") == false)
         #expect(selectedIDs.contains("runtime-rt2") == false)
     }
+    @Test("DeveloperTool simulatorCleaner displayName is 'Limpiador de simuladores'")
+    @MainActor
+    func test_developerTool_simulatorCleaner_displayName() {
+        #expect(DeveloperTool.simulatorCleaner.displayName == "Limpiador de simuladores")
+    }
 }
 
 // MARK: - Decoding tests

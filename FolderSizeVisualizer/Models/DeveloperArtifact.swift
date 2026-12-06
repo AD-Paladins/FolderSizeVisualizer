@@ -51,6 +51,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
     case git
     case localLLMs
     case venv
+    case simulatorCleaner
     
     var id: String { rawValue }
     
@@ -68,6 +69,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
         case .git: return "Git"
         case .localLLMs: return "Local LLMs"
         case .venv: return "Python Virtual Environments"
+        case .simulatorCleaner: return "Limpiador de simuladores"
         }
     }
     
@@ -85,6 +87,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
         case .git: return "arrow.triangle.branch"
         case .localLLMs: return "brain.head.profile.fill"
         case .venv: return "terminal.fill"
+        case .simulatorCleaner: return "wrench"
         }
     }
 }
