@@ -60,9 +60,11 @@ struct ArtifactDetailView: View {
                 // Details
                 VStack(alignment: .leading, spacing: 20) {
 
-                    // What is this?
-                    DetailSection(title: "What is this?", icon: "info.circle") {
-                        MarkdownText(markdownString: artifact.explanationText)
+                    // What is this? (se oculta si no hay explicación)
+                    if !artifact.explanationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        DetailSection(title: "What is this?", icon: "info.circle") {
+                            MarkdownText(markdownString: artifact.explanationText)
+                        }
                     }
 
                     // Installed Packages (venv-specific)

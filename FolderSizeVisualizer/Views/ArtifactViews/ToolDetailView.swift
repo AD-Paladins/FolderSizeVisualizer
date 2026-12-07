@@ -266,7 +266,7 @@ struct ArtifactCard: View {
     private var isVenv: Bool { artifact.installedPackages != nil }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
@@ -303,9 +303,11 @@ struct ArtifactCard: View {
                 .clipShape(Capsule())
             }
             
-            // Description
-            MarkdownText(markdownString: artifact.explanationText, lineLimit: 3)
-                .foregroundStyle(.secondary)
+            // Description (se oculta si está vacía: reserva altura sin contenido)
+            if !artifact.explanationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                MarkdownText(markdownString: artifact.explanationText, lineLimit: 3)
+                    .foregroundStyle(.secondary)
+            }
             
             // Size and rebuild cost
             HStack {
