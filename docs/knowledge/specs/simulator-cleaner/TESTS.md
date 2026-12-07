@@ -9,6 +9,7 @@
 - [x] Given the scan, nothing comes preselected
 - [x] Given "Marcar los recomendados", only huérfanos and datos sin dispositivo get marked
 - [x] Given "Conservar solo 1 iPhone y 1 iPad", everything else is marked except the runtimes those two devices need
+- [x] Given "Keep one per device type", the largest available device of each type (iPhone, iPad, Apple Watch, Apple TV, Vision) is conserved and everything else is marked except the runtimes the kept devices need
 - [x] Given no selection, "Revisar" is disabled with the text "Marca algo para ver cuánto se libera"
 - [x] Given "Se liberarán X GB" and the total "Recomendado borrar" of the header, they agree
 - [x] There is no path to deletion that does not pass through Revisión
@@ -33,8 +34,11 @@ SimulatorCleanerGroupingTests
 └── test_cleanerRuntime_isOld_recommendedOptional()
 
 SimulatorCleanerSelectionTests
-├── test_marcarLosRecomendados_marksOnlyRecommended()
-└── test_conservarSolo1iPhoneY1ipad_keepsRequiredRuntimes()
+├── test_markRecommended_marksOnlyRecommended()
+├── test_keepOnePerDeviceType_keepsRequiredRuntimes()
+├── test_keepOnePerDeviceType_keepsLargestAvailableWatch()
+├── test_keepOnePerDeviceType_independentRuleProbes()  // ties, orphans, nil sizes, A/B consistency
+└── test_developerTool_simulatorCleaner_displayName()
 
 SimulatorCleanerDecodingTests
 ├── test_decode_devices_toleratesMissingOptionalFields()

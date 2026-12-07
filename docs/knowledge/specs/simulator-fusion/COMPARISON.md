@@ -20,10 +20,11 @@ con modelos, comandos y salida distintos.
 | Tamaño de runtimes | No | Sí (`mergeRuntimes`) |
 | Datos sin dispositivo (huérfanos fuera de `simctl`) | No | Sí (`findDataWithoutDevice`) |
 | Recomendación / selección | No (solo `safeToDelete: Bool`) | Sí (`.recommended/.optional/.none`) |
-| Conservar (1 iPhone + 1 iPad) | No | Sí |
+| Conservar (1 iPhone + 1 iPad + 1 Apple Watch; mayor disponible por tipo) | Sí (S18, post-fusión) | Sí |
 | Cancelar en progreso | No | Sí (flag entre operaciones) |
 | GB liberados reales | No (borrado directo) | Sí (`freedBytes` = diferencia de disco) |
 | Estado "No hay simuladores sobrantes" | No | Sí |
+| UI en inglés | Sí | Sí (post-fusión, S19) |
 | Salida | `DeveloperArtifact` (unificado con todas las herramientas) | `CleanupElement` (específico del módulo) |
 
 ## 2. Flujos de dependencias

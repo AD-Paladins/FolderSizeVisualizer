@@ -20,7 +20,7 @@ Add the "Simulator Cleaner" module — implementing the "Limpiador de simuladore
 - Scan simulators via `xcrun simctl ... --json` (Codable, tolerant to schema changes between Xcode versions).
 - Measure sizes (`du -sk` for device data paths; `du` for the cache), disk free space via the macOS volume API.
 - Group elements by motivo: Huérfanos, Datos sin dispositivo, Runtimes viejos, Disponibles, Caché de simuladores.
-- Selection and cleanup plan: nothing pre-selected; "Marcar los recomendados" marks only huérfanos and datos sin dispositivo; "Conservar solo 1 iPhone y 1 iPad" preserves those two devices and the runtimes they need.
+- Selection and cleanup plan: nothing pre-selected; "Marcar los recomendados" marks only huérfanos and datos sin dispositivo; conservation preserves the largest available device of each type (iPhone, iPad, Apple Watch, Apple TV, Vision) and the runtimes the kept devices need. Shared with the iOS Simulators artifact list since the fusion (see `../simulator-fusion/SPEC.md` S16-S18). UI is in English since the fusion (S19).
 - Safe deletion via `simctl` commands in the fixed order, with path safety rules; Simular mode walks the flow without deleting.
 
 ## Phases (SDD)

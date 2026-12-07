@@ -51,3 +51,26 @@ La recomendación se calcula igual que en `SimulatorCleanerGrouping.toCleanupEle
 
 - **S15.** El flujo propio del Limpiador (VM + 5 pantallas, conservar 1+1, cancelar en progreso,
   GB liberados, "No hay simuladores sobrantes") **no se toca**. Solo se comparte la capa de lectura.
+
+### Conservación por tipo de dispositivo (extensión post-fusión)
+
+La opción de conservar se amplió de "1 iPhone + 1 iPad" a **"1 iPhone + 1 iPad + 1 Apple Watch"**
+(y en general, el dispositivo disponible de mayor tamaño de cada tipo presente: iPhone, iPad,
+Apple Watch, Apple TV, Vision). La regla vive en un solo lugar y la usan A y B:
+
+- **S16.** Regla de conservación (`SimulatorCleanerSelection.keptDevices` / `keptDeviceUDIDs`):
+  por cada `SimulatorDeviceType`, se conserva el **dispositivo disponible de mayor tamaño**
+  (el primero si hay empate de tamaño; tamaños `nil` cuentan como 0). Los huérfanos
+  (`!isAvailable`) nunca entran en el conjunto conservado.
+- **S17.** Camino B (Limpiador): el botón "Keep one iPhone, one iPad and one Apple Watch"
+  (`applyKeepOnePerDeviceType`) marca para borrado todo lo que no se conserva, excepto los
+  runtimes que un dispositivo conservado necesita (`runtime.version == kept.osVersion`).
+  La pantalla "Elegir qué conservar" tiene secciones iPhone / iPad / Apple Watch.
+- **S18.** Camino A (artifact iOS Simulators, `SimulatorCleanerToArtifact`): el dispositivo
+  conservado de su tipo queda `recommendation: .none`, `safeToDelete: false` (`.unsafe` si está
+  `booted`); los dispositivos disponibles **no** conservados quedan `recommendation: .recommended`,
+  `safeToDelete: true`, con motivo "Not the largest <type> available — keep one per device type".
+  Los huérfanos siguen `.recommended` siempre.
+- **S19.** UI del Limpiador en **inglés**: nombre de la herramienta "Simulator Cleaner",
+  pantallas, pasos de progreso, servicio de borrado y explicaciones del mapper en inglés
+  (los textos en español de la SPEC original del Limpiador quedan como registro de diseño).

@@ -9,3 +9,14 @@ Desglose del trabajo. Cada tarea es una unidad conmutable. Test-first por defect
 - **T5** — todas — **Tests**. Reglas de recomendación (S5-S10), mapeo (S11-S12) y agrupación (S13), test-first.
 - **T6** — todas — **Construir y verificar**. `xcodebuild` + suite; 0 fallos.
 - **T7** — `S15` — **Docs y commit**. Actualizar `docs/knowledge/index.md`; commit aparte en la rama `wip/simulator-scanning-alternate`. B queda intacto (S15).
+
+### Extensión post-fusión (S16-S19)
+
+- **T8** — `S16-S18` — **Conservación por tipo de dispositivo**. Regla compartida
+  `SimulatorCleanerSelection.keptDevices`/`keptDeviceUDIDs`; botón y pantalla de conservación con
+  Apple Watch en B; mapeo A marca no conservados como `.recommended`. Test-first
+  (`test_keepOnePerDeviceType_keepsLargestAvailableWatch`, probes de la regla,
+  `testKeepOneMarksOnlyNonConservedDevicesAsRecommended`). Commit `d9112f2`.
+- **T9** — `S19` — **UI en inglés**. Barrido completo de cadenas visibles de simuladores
+  (flujo, VM, servicio de borrado, grouping, mapper, progreso del detector, `displayName`).
+  Commit `d9112f2`; fixes de UI de cards en `3d4352a`.

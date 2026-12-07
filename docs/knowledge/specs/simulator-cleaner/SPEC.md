@@ -1,6 +1,13 @@
 # SPEC: Limpiador de simuladores (módulo Simulator Cleaner)
 
-## Status: Implemented
+## Status: Implemented (UI en inglés desde la fusión)
+
+> **Actualización post-fusión (rama `wip/simulator-scanning-alternate`):** la UI de este módulo está
+> ahora en **inglés** ("Simulator Cleaner", "Keep one iPhone, one iPad and one Apple Watch", etc.).
+> Los textos en español de esta spec describen el diseño original; las cadenas reales en código están
+> en inglés. La opción de conservación se amplió a **1 iPhone + 1 iPad + 1 Apple Watch** (y en general
+> el dispositivo disponible de mayor tamaño de cada tipo) y se expone también en el artifact
+> **iOS Simulators** (ver `specs/simulator-fusion/SPEC.md` S16).
 
 > Módulo implementado y en la lista de módulos del modo developer. Los criterios **194** (cancelar en Progreso se detiene al terminar el elemento en curso), **197** (los GB liberados coinciden con la diferencia real de espacio libre) y **198** (escaneo termina en "No hay simuladores sobrantes") están implementados y cubiertos por tests en `SimulatorCleanerIntegrationTests.swift` (ver sección `Integration Tests` de `TESTS.md`). La documentación describe la conducta ya verificada.
 
@@ -22,7 +29,7 @@ Principios de diseño:
 
 Este es un **nuevo módulo** — "Simulator Cleaner" — que convive con el scanner actual. No modifica el modelo, los detectores ni las vistas existentes.
 
-- El módulo es otro item en la lista de módulos del modo developer, con el nombre visible "Limpiador de simuladores" (como Xcode, Android, simuladores, etc.).
+- El módulo es otro item en la lista de módulos del modo developer, con el nombre visible "Simulator Cleaner" (en español original: "Limpiador de simuladores"; como Xcode, Android, simuladores, etc.).
 - **No incluye**: Archives, DerivedData y DeviceSupport (módulo de archivos).
 - No se fusiona con el scanner actual ni con el módulo de archivos.
 
@@ -99,14 +106,17 @@ Seis pantallas en línea recta; la lista principal es la única con decisiones, 
 - **Cada fila:** casilla vacía, nombre ("iPhone 15 Pro"), versión de iOS, tamaño en GB y una etiqueta de recomendación ("Recomendado borrar" u "Opcional") con el motivo en una línea. Dentro de un grupo, de mayor a menor tamaño.
 - **Detalles técnicos** plegado por fila: UDID y ruta, con botón "Copiar".
 - **Barra inferior fija:** "Se liberarán 0 GB", que sube al marcar filas, y el botón principal **Revisar**.
-- **Botones secundarios:** "Marcar los recomendados" y "Conservar solo 1 iPhone y 1 iPad".
+- **Botones secundarios:** "Mark recommended" (original: "Marcar los recomendados") y "Keep one iPhone, one iPad and one Apple Watch" (original: "Conservar solo 1 iPhone y 1 iPad").
 - Estados: **calculando tamaños** (la fila dice "calculando…" y no bloquea la pantalla); **sin selección** ("Revisar" deshabilitado, con el texto "Marca algo para ver cuánto se libera").
 
 ### 3. Elegir qué conservar
 
-- Solo dispositivos disponibles, en dos secciones: iPhone e iPad.
-- Una opción por sección, sin nada preseleccionado; la etiqueta "Más reciente" sirve de pista.
-- Texto fijo: "Todo lo demás se marcará para borrar". Watch, TV y Vision entran en ese borrado, y la pantalla de revisión los nombra.
+- Solo dispositivos disponibles, en tres secciones: iPhone, iPad y Apple Watch.
+- Una opción por sección, sin nada preseleccionado; la etiqueta "Newest" sirve de pista.
+- Texto fijo: "Everything else will be marked for deletion". TV y Vision entran en ese borrado, y la pantalla de revisión los nombra.
+- Regla de conservación (implementada en `SimulatorCleanerSelection.keptDevices`): por cada tipo de
+  dispositivo se conserva el **dispositivo disponible de mayor tamaño** (el primero si hay empate).
+  La misma regla la usa la lista de artefactos iOS Simulators (ver fusion SPEC S16).
 - Al confirmar vuelve a la lista con la selección ya hecha, incluidos los runtimes que ningún dispositivo conservado necesita.
 
 ### 4. Revisión
@@ -195,6 +205,7 @@ La app está lista cuando cumple todo esto:
 - [x] Nada viene marcado al abrir.
 - [x] "Marcar los recomendados" marca solo los huérfanos y los datos sin dispositivo, y el total "Recomendado borrar" de arriba coincide con "Se liberarán X GB" de la barra inferior.
 - [x] "Conservar solo 1 iPhone y 1 iPad" marca todo lo demás, excepto los runtimes que esos dos dispositivos necesitan.
+- [x] La conservación ahora es 1 iPhone + 1 iPad + 1 Apple Watch (mayor dispositivo disponible de cada tipo); marca todo lo demás, excepto los runtimes que los dispositivos conservados necesitan (`SimulatorCleanerSelectionTests/test_keepOnePerDeviceType_keepsLargestAvailableWatch`).
 - [x] No existe un camino al borrado que no pase por Revisión.
 - [x] Cancelar en Progreso se detiene al terminar el elemento en curso.
 - [x] Un fallo individual no detiene el resto y aparece en Resultado con su motivo.
