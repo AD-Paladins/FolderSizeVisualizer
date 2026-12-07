@@ -9,6 +9,17 @@ import Foundation
 
 enum SimulatorDeviceType: String, Codable, CaseIterable {
     case iphone, ipad, watch, tv, vision
+
+    /// Etiqueta en inglés para mensajes de UI.
+    nonisolated var displayLabel: String {
+        switch self {
+        case .iphone: return "iPhone"
+        case .ipad: return "iPad"
+        case .watch: return "Apple Watch"
+        case .tv: return "Apple TV"
+        case .vision: return "Vision"
+        }
+    }
 }
 
 /// Dispositivo según la spec (entidad "Dispositivo").
@@ -73,6 +84,32 @@ struct CleanupElement: Identifiable, Sendable {
     let recommendation: CleanupRecommendation
     var isSelected: Bool
     var isBlocked: Bool
+    /// UDID del dispositivo al que pertenece este elemento (solo `kind == .device`).
+    /// Permite conservar el dispositivo correcto al aplicar
+    /// "Keep one per device type".
+    let deviceUDID: String?
+
+    init(
+        id: String,
+        kind: CleanupElementKind,
+        name: String,
+        bytes: Int64?,
+        reason: String?,
+        recommendation: CleanupRecommendation,
+        isSelected: Bool,
+        isBlocked: Bool,
+        deviceUDID: String? = nil
+    ) {
+        self.id = id
+        self.kind = kind
+        self.name = name
+        self.bytes = bytes
+        self.reason = reason
+        self.recommendation = recommendation
+        self.isSelected = isSelected
+        self.isBlocked = isBlocked
+        self.deviceUDID = deviceUDID
+    }
 }
 
 /// Plan de limpieza según la spec.

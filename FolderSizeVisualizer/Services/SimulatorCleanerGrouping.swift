@@ -13,38 +13,40 @@ extension CleanerScan {
     func toCleanupElements() -> [CleanupElement] {
         var elements: [CleanupElement] = []
 
-        // Huérfanos -> "Recomendado borrar".
+        // Huérfanos -> "Recommended to delete".
         for device in devices where device.isOrphan {
             elements.append(CleanupElement(
                 id: "device-\(device.udid)",
                 kind: .device,
                 name: device.name,
                 bytes: device.sizeBytes,
-                reason: "Sin usar: Xcode ya no lo reconoce",
+                reason: "Unused: Xcode no longer recognizes it",
                 recommendation: .recommended,
                 isSelected: false,
-                isBlocked: false
+                isBlocked: false,
+                deviceUDID: device.udid
             ))
         }
 
         // Datos sin dispositivo: tratan como huérfanos ("Recomendado borrar").
         elements.append(contentsOf: dataWithoutDeviceElements)
 
-        // Runtimes viejos: runtime que no es el más reciente de su plataforma -> "Opcional".
+        // Runtimes viejos: runtime que no es el más reciente de su plataforma -> "Optional".
         for runtime in runtimes where !isNewestRuntime(of: runtime, among: runtimes) {
             elements.append(CleanupElement(
                 id: "runtime-\(runtime.id)",
                 kind: .runtime,
                 name: runtime.name,
                 bytes: runtime.sizeBytes,
-                reason: "No es la versión más reciente de su plataforma",
+                reason: "Not the latest version for its platform",
                 recommendation: .optional,
                 isSelected: false,
                 isBlocked: false
             ))
         }
 
-        // Disponibles -> sin etiqueta.
+        // Disponibles -> sin etiqueta (la regla de conservación vive en
+        // SimulatorCleanerSelection, no en el escaneo).
         for device in devices where !device.isOrphan {
             elements.append(CleanupElement(
                 id: "device-\(device.udid)",
@@ -54,7 +56,8 @@ extension CleanerScan {
                 reason: nil,
                 recommendation: .none,
                 isSelected: false,
-                isBlocked: false
+                isBlocked: false,
+                deviceUDID: device.udid
             ))
         }
 
@@ -104,9 +107,9 @@ enum SimulatorCleanerDataWithoutDevice {
             CleanupElement(
                 id: "data-\(url.lastPathComponent)",
                 kind: .device,
-                name: url.lastPathComponent.isEmpty ? "Carpeta sin UDID" : url.lastPathComponent,
+                name: url.lastPathComponent.isEmpty ? "Folder without UDID" : url.lastPathComponent,
                 bytes: nil,
-                reason: "No pertenece a ningún simulador",
+                reason: "Does not belong to any simulator",
                 recommendation: .recommended,
                 isSelected: false,
                 isBlocked: false

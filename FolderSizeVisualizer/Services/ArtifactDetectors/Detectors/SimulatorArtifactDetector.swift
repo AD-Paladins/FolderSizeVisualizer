@@ -41,7 +41,7 @@ nonisolated final class SimulatorArtifactDetector: @unchecked Sendable, Artifact
     /// simuladores. Convierte la lectura de B a `[DeveloperArtifact]`.
     func detect(progress: @Sendable @escaping (Double, String) async -> Void) async throws -> [DeveloperArtifact] {
         // Escaneo.
-        await progress(0.0, "Escaneando simuladores...")
+        await progress(0.0, "Scanning simulators...")
 
         // 1. Leer dispositivos, runtimes y datos sin dispositivo desde B
         //    (mismo parser Decodable, mismos comandos).
@@ -49,13 +49,13 @@ nonisolated final class SimulatorArtifactDetector: @unchecked Sendable, Artifact
             ?? ([], [], [])
 
         // 2. Medir el tamaño de los dispositivos y la caché desde B.
-        await progress(0.3, "Obteniendo dispositivos, runtimes y datos...")
+        await progress(0.3, "Collecting devices, runtimes and data...")
 
         let measuredDevices = (try? await SimulatorCleanerSizeMeasurement.withDeviceSizes(devices)) ?? devices
         let cacheBytes = try? await SimulatorCleanerSizeMeasurement.cacheSize()
 
         // 3. Mapear la lectura de B a la lista de artefactos de A.
-        await progress(0.7, "Construyendo lista de artefactos...")
+        await progress(0.7, "Building artifact list...")
         let artifacts = SimulatorCleanerToArtifact.artifacts(
             devices: measuredDevices,
             runtimes: runtimes,
@@ -63,7 +63,7 @@ nonisolated final class SimulatorArtifactDetector: @unchecked Sendable, Artifact
             cacheBytes: cacheBytes
         )
 
-        await progress(1.0, "Listo")
+        await progress(1.0, "Done")
 
         return artifacts
     }

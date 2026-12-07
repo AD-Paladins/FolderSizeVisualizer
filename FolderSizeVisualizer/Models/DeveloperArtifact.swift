@@ -69,7 +69,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
         case .git: return "Git"
         case .localLLMs: return "Local LLMs"
         case .venv: return "Python Virtual Environments"
-        case .simulatorCleaner: return "Limpiador de simuladores"
+        case .simulatorCleaner: return "Simulator Cleaner"
         }
     }
     

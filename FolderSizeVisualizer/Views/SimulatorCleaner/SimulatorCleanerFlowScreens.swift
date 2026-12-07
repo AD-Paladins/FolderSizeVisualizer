@@ -42,28 +42,28 @@ struct SimulatorCleanerScanScreen: View {
         VStack(spacing: 16) {
             if viewModel.nothingToClean {
                 ContentUnavailableView(
-                    "No hay simuladores sobrantes",
+                    "No spare simulators",
                     systemImage: "checkmark.seal",
-                    description: Text("No se encontró nada para liberar espacio.")
+                    description: Text("Nothing found that could free up space.")
                 )
             } else if viewModel.stage == .scan {
                 ProgressView()
-                Text("Calculando tamaños…")
+                Text("Calculating sizes…")
             } else if let message = viewModel.scanErrorMessage {
                 ContentUnavailableView(
-                    "Sin datos",
+                    "No data",
                     systemImage: "exclamationmark.triangle",
                     description: Text(message)
                 )
-                Button("Reintentar") {
+                Button("Retry") {
                     Task {
                         await viewModel.startScan()
                     }
                 }
             } else {
-                Text("Escaneo completado")
-                Text("\(viewModel.devices.count) dispositivos · \(viewModel.runtimes.count) versiones de iOS")
-                Text("Espacio libre: \(formatBytes(viewModel.freeDiskBytes))")
+                Text("Scan complete")
+                Text("\(viewModel.devices.count) devices · \(viewModel.runtimes.count) iOS versions")
+                Text("Free space: \(formatBytes(viewModel.freeDiskBytes))")
             }
         }
         .task {
@@ -80,10 +80,10 @@ struct SimulatorCleanerListScreen: View {
     var body: some View {
         VStack {
             HStack {
-                Button("Marcar los recomendados") {
+                Button("Mark recommended") {
                     viewModel.applyRecommendedMarks()
                 }
-                Button("Conservar solo 1 iPhone y 1 iPad") {
+                Button("Keep one iPhone, one iPad and one Apple Watch") {
                     viewModel.startConserve()
                 }
             }
@@ -94,13 +94,13 @@ struct SimulatorCleanerListScreen: View {
                     }
             }
             VStack {
-                Text("Se liberarán \(formatGB(viewModel.totalSelectedBytes))")
+                Text("Will free \(formatGB(viewModel.totalSelectedBytes))")
                 if viewModel.hasSelection {
-                    Button("Revisar") {
+                    Button("Review") {
                         viewModel.startReview()
                     }
                 } else {
-                    Text("Marca algo para ver cuánto se libera")
+                    Text("Select something to see how much space is freed")
                 }
             }
             .padding()
@@ -115,10 +115,10 @@ struct SimulatorCleanerConserveScreen: View {
 
     var body: some View {
         VStack {
-            Text("Solo dispositivos disponibles, en dos secciones: iPhone e iPad.")
-            Text("Una opción por sección, sin nada preseleccionado.")
-            Text("La etiqueta 'Más reciente' sirve de pista.")
-            Text("Todo lo demás se marcará para borrar.")
+            Text("Only available devices, in sections: iPhone, iPad and Apple Watch.")
+            Text("One option per section, nothing preselected.")
+            Text("The 'Newest' label is a hint.")
+            Text("Everything else will be marked for deletion.")
             VStack(alignment: .leading) {
                 Text("iPhone")
                 ForEach(viewModel.devices.filter({ $0.type == .iphone && $0.isAvailable })) { device in
@@ -133,11 +133,18 @@ struct SimulatorCleanerConserveScreen: View {
                 }
             }
             .padding()
+            VStack(alignment: .leading) {
+                Text("Apple Watch")
+                ForEach(viewModel.devices.filter({ $0.type == .watch && $0.isAvailable })) { device in
+                    Text(device.name)
+                }
+            }
+            .padding()
             HStack {
-                Button("Conservar") {
+                Button("Keep") {
                     viewModel.confirmConserve()
                 }
-                Button("Cancelar") {
+                Button("Cancel") {
                     viewModel.cancelConserve()
                 }
             }
@@ -155,7 +162,7 @@ struct SimulatorCleanerReviewScreen: View {
             List(viewModel.elements.filter(\.isSelected)) { element in
                 SimulatorCleanerElementRow(element: element)
             }
-            Button("Iniciar") {
+            Button("Start") {
                 viewModel.startProgress()
             }
         }
@@ -177,8 +184,8 @@ struct SimulatorCleanerProgressScreen: View {
                     Text(statusText(step.status))
                 }
             }
-            Toggle("Modo Simular", isOn: $viewModel.isSimulating)
-            Button("Cancelar") {
+            Toggle("Simulate mode", isOn: $viewModel.isSimulating)
+            Button("Cancel") {
                 viewModel.cancelProgress()
             }
         }
@@ -193,9 +200,9 @@ struct SimulatorCleanerResultScreen: View {
     var body: some View {
         VStack {
             if let result = viewModel.result {
-                Text("Liberaste \(formatGB(result.freedBytes)) · Espacio libre ahora: \(formatBytes(viewModel.freeDiskBytes))")
+                Text("Freed \(formatGB(result.freedBytes)) · Free space now: \(formatBytes(viewModel.freeDiskBytes))")
             } else {
-                Text("Sin resultado")
+                Text("No result")
             }
             if let failures = viewModel.result?.failures {
                 List(failures.indices, id: \.self) { index in
@@ -203,10 +210,10 @@ struct SimulatorCleanerResultScreen: View {
                 }
             }
             HStack {
-                Button("Listo") {
+                Button("Done") {
                     viewModel.reset()
                 }
-                Button("Volver a escanear") {
+                Button("Scan again") {
                     Task {
                         await viewModel.startScan()
                     }
@@ -260,9 +267,9 @@ func stepIcon(_ status: SimulatorCleanerFlowViewModel.StepStatus) -> String {
 
 func statusText(_ status: SimulatorCleanerFlowViewModel.StepStatus) -> String {
     switch status {
-    case .pending: return "Pendiente"
-    case .running: return "En curso"
-    case .done: return "Hecho"
-    case .failed: return "Falló"
+    case .pending: return "Pending"
+    case .running: return "Running"
+    case .done: return "Done"
+    case .failed: return "Failed"
     }
 }

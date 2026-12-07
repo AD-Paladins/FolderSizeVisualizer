@@ -44,7 +44,7 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     @Published var result: FlowResult?
     @Published var scanErrorMessage: String?
     /// La spec: si el escaneo no encuentra nada que limpiar, el flujo termina
-    /// en el estado "No hay simuladores sobrantes" (se queda en la pantalla de escaneo).
+    /// en el estado "No spare simulators" (se queda en la pantalla de escaneo).
     @Published var nothingToClean = false
     /// Flag de cancelación para "cancelar en Progreso" (VM @MainActor <-> actor).
     private let cancellationFlag = CancellationFlag()
@@ -82,9 +82,9 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
                 CleanupElement(
                     id: "cache",
                     kind: .cache,
-                    name: "Caché de simuladores",
+                    name: "Simulator caches",
                     bytes: bytes,
-                    reason: "Se regenera sola",
+                    reason: "Regenerates on its own",
                     recommendation: .optional,
                     isSelected: false,
                     isBlocked: false
@@ -110,7 +110,7 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
             }
             self.stage = .list
         } catch {
-            self.scanErrorMessage = "No se pudo leer la información de simuladores: \(error)"
+            self.scanErrorMessage = "Could not read simulator information: \(error)"
         }
     }
 
@@ -123,14 +123,14 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
         elements = updated
     }
 
-    /// "Marcar los recomendados": solo las filas con recomendación "Recomendado borrar".
+    /// "Mark recommended": solo las filas con recomendación "Recommended".
     func applyRecommendedMarks() {
         elements = SimulatorCleanerSelection.applyRecommendedMarks(elements)
     }
 
-    /// "Conservar solo 1 iPhone y 1 iPad".
-    func applyConservarOnlyOneIPhoneAndOneIPad() {
-        elements = SimulatorCleanerSelection.applyConservarSolo1iPhoneY1ipad(elements, devices: devices, runtimes: runtimes)
+    /// "Keep one per device type": conserva 1 iPhone, 1 iPad, 1 Apple Watch, …
+    func applyKeepOnePerDeviceType() {
+        elements = SimulatorCleanerSelection.applyKeepOnePerDeviceType(elements, devices: devices, runtimes: runtimes)
     }
 
     // MARK: - Navigation
@@ -140,7 +140,7 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     }
 
     func confirmConserve() {
-        applyConservarOnlyOneIPhoneAndOneIPad()
+        applyKeepOnePerDeviceType()
         stage = .list
     }
 
@@ -180,13 +180,13 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     // MARK: - Progress
 
     private static let progressStepDefs: [ProgressStep] = [
-        ProgressStep(id: "rescan", title: "Re-escanear", status: .pending),
-        ProgressStep(id: "shutdown", title: "Apagar dispositivos a borrar", status: .pending),
-        ProgressStep(id: "deleteDevices", title: "Borrar dispositivos seleccionados", status: .pending),
-        ProgressStep(id: "deleteData", title: "Borrar datos sin dispositivo", status: .pending),
-        ProgressStep(id: "deleteRuntimes", title: "Borrar runtimes seleccionados", status: .pending),
-        ProgressStep(id: "deleteCache", title: "Borrar la caché de simuladores", status: .pending),
-        ProgressStep(id: "remeter", title: "Medir de nuevo el espacio libre", status: .pending)
+        ProgressStep(id: "rescan", title: "Re-scan", status: .pending),
+        ProgressStep(id: "shutdown", title: "Shut down devices to delete", status: .pending),
+        ProgressStep(id: "deleteDevices", title: "Delete selected devices", status: .pending),
+        ProgressStep(id: "deleteData", title: "Delete data without device", status: .pending),
+        ProgressStep(id: "deleteRuntimes", title: "Delete selected runtimes", status: .pending),
+        ProgressStep(id: "deleteCache", title: "Delete simulator caches", status: .pending),
+        ProgressStep(id: "remeter", title: "Measure free space again", status: .pending)
     ]
 
     private func runProgressSteps() async {

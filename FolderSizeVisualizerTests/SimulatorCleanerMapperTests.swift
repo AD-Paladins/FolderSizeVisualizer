@@ -46,6 +46,42 @@ final class SimulatorCleanerMapperTests: XCTestCase {
         XCTAssertEqual(a.recommendation ?? .none, .none)
     }
 
+    // El usuario pidió llevar la opción "conservar 1 iPhone, 1 iPad y 1 Watch"
+    // a la lista de artefactos (A): el dispositivo conservado por tipo no se
+    // marca como recomendado; el resto sí.
+    func testKeepOneMarksOnlyNonConservedDevicesAsRecommended() throws {
+        let devices = [
+            CleanerDevice(udid: "A", name: "iPhone 15 Pro", type: .iphone, osVersion: "18.2", state: "Shutdown", isAvailable: true, availabilityError: nil, sizeBytes: 100),
+            CleanerDevice(udid: "B", name: "iPhone 14", type: .iphone, osVersion: nil, state: "Shutdown", isAvailable: true, availabilityError: nil, sizeBytes: 50),
+            CleanerDevice(udid: "W1", name: "Apple Watch S10", type: .watch, osVersion: nil, state: "Shutdown", isAvailable: true, availabilityError: nil, sizeBytes: 30)
+        ]
+        let artifacts = SimulatorCleanerToArtifact.artifacts(
+            devices: devices, runtimes: [], dataWithoutDevice: [], cacheBytes: nil
+        )
+        let byUDID = Dictionary(uniqueKeysWithValues: artifacts.map { ($0.underlyingPaths.first?.lastPathComponent ?? "", $0) })
+        // El iPhone más grande y el watch conservado: no recomendados.
+        XCTAssertEqual(byUDID["A"]?.recommendation ?? .none, .none)
+        XCTAssertEqual(byUDID["W1"]?.recommendation ?? .none, .none)
+        // El iPhone más chico sí se marca como recomendado para borrar.
+        XCTAssertEqual(byUDID["B"]?.recommendation, .recommended)
+    }
+
+    // La sección "What is this?" del detalle no puede quedar vacía: un
+    // dispositivo disponible necesita una explicación propia.
+    func testAvailableDeviceHasExplanation() throws {
+        let device = CleanerDevice(
+            udid: "UDID-4", name: "iPhone X", type: .iphone, osVersion: "17.2",
+            state: "off", isAvailable: true, availabilityError: nil, sizeBytes: 10
+        )
+        let a = try XCTUnwrap(SimulatorCleanerToArtifact.artifacts(
+            devices: [device], runtimes: [], dataWithoutDevice: [], cacheBytes: nil
+        ).first)
+        XCTAssertFalse(
+            a.explanationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            "la explicación de un dispositivo disponible no puede estar vacía"
+        )
+    }
+
     func testAvailableIdleDeviceIsNotSafeButNotUnsafe() throws {
         let device = CleanerDevice(
             udid: "UDID-3", name: "iPad", type: .ipad, osVersion: nil,

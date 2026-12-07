@@ -50,7 +50,7 @@ actor SimulatorCleanerDeletionService {
         if !isCanceled() {
             for udid in selectedDeviceUDIDs(in: elements) {
                 if let device = freshDevices.first(where: { $0.udid == udid }), device.state == "booted" {
-                    await runCommand(["simctl", "shutdown", udid], log: log, simulate: simulate, name: "Apagar \(device.name)")
+                    await runCommand(["simctl", "shutdown", udid], log: log, simulate: simulate, name: "Shut down \(device.name)")
                 }
             }
         }
@@ -61,10 +61,10 @@ actor SimulatorCleanerDeletionService {
                 freshDevices.first(where: { $0.udid == udid })?.isAvailable != true
             })
             if !orphanUDIDs.isEmpty {
-                await runCommand(["simctl", "delete", "unavailable"], log: log, simulate: simulate, name: "Borrar huérfanos (unavailable)")
+                await runCommand(["simctl", "delete", "unavailable"], log: log, simulate: simulate, name: "Delete orphans (unavailable)")
             }
             for udid in selectedDeviceUDIDs(in: elements) where !orphanUDIDs.contains(udid) {
-                await runCommand(["simctl", "delete", udid], log: log, simulate: simulate, name: "Borrar dispositivo \(udid)")
+                await runCommand(["simctl", "delete", udid], log: log, simulate: simulate, name: "Delete device \(udid)")
             }
         }
 
@@ -88,7 +88,7 @@ actor SimulatorCleanerDeletionService {
                 if preservedDevices.contains(where: { $0.osVersion == runtime.version }) {
                     continue // lo necesita un dispositivo conservado
                 }
-                await runCommand(["simctl", "runtime", "delete", runtimeID], log: log, simulate: simulate, name: "Borrar runtime \(runtimeID)")
+                await runCommand(["simctl", "runtime", "delete", runtimeID], log: log, simulate: simulate, name: "Delete runtime \(runtimeID)")
             }
         }
 
@@ -97,7 +97,7 @@ actor SimulatorCleanerDeletionService {
             if let cacheElement = elements.first(where: { $0.kind == .cache }), cacheElement.isSelected {
                 let cacheURL = FileManager.default.homeDirectoryForCurrentUser
                     .appendingPathComponent("Library/Developer/CoreSimulator/Caches")
-                await deleteFolder(cacheURL, log: log, simulate: simulate, name: "Caché de simuladores")
+                await deleteFolder(cacheURL, log: log, simulate: simulate, name: "Simulator caches")
             }
         }
 
@@ -126,11 +126,11 @@ actor SimulatorCleanerDeletionService {
             return
         }
         guard let result = await FileSystemHelper().runProcess(launchPath: "/usr/bin/xcrun", arguments: arguments) else {
-            log.addFailure("No se pudo ejecutar: \(arguments.joined(separator: " "))")
+            log.addFailure("Could not run: \(arguments.joined(separator: " "))")
             return
         }
         guard result.exitCode == 0 else {
-            log.addFailure("El comando falló: \(arguments.joined(separator: " "))")
+            log.addFailure("Command failed: \(arguments.joined(separator: " "))")
             return
         }
         log.addRecord(name: name, path: nil)
@@ -139,7 +139,7 @@ actor SimulatorCleanerDeletionService {
     /// Borra una carpeta exacta (los datos sin dispositivo y la caché).
     private func deleteFolder(_ url: URL, log: DeletionLog, simulate: Bool, name: String) async {
         guard isSafeToDelete(url) else {
-            log.addFailure("Ruta no segura: \(url.path)")
+            log.addFailure("Unsafe path: \(url.path)")
             return
         }
         guard !simulate else {
@@ -150,7 +150,7 @@ actor SimulatorCleanerDeletionService {
             try FileManager.default.removeItem(at: url)
             log.addRecord(name: name, path: url.path)
         } catch {
-            log.addFailure("No se pudo borrar: \(url.path)")
+            log.addFailure("Could not delete: \(url.path)")
         }
     }
 

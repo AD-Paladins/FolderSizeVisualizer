@@ -27,7 +27,7 @@ struct SimulatorCleanerServiceTests {
     }
 
     private func cacheElement() -> CleanupElement {
-        CleanupElement(id: "cache", kind: .cache, name: "Caché de simuladores", bytes: 1_000, reason: nil, recommendation: .optional, isSelected: true, isBlocked: false)
+        CleanupElement(id: "cache", kind: .cache, name: "Simulator caches", bytes: 1_000, reason: nil, recommendation: .optional, isSelected: true, isBlocked: false)
     }
 
     @Test("execute: en modo simular se recorre el flujo pero NO bor nada (registro 196/197)")
@@ -39,7 +39,7 @@ struct SimulatorCleanerServiceTests {
         let outcome = await service.execute(elements: elements, simulate: true) { false }
 
         #expect(outcome.records.count == 2) // huérfano + caché se recorre
-        #expect(outcome.records.map(\.name) == ["Borrar huérfanos (unavailable)", "Caché de simuladores"])
+        #expect(outcome.records.map(\.name) == ["Delete orphans (unavailable)", "Simulator caches"])
         #expect(outcome.freedBytes != totalSelected) // 197: no es la suma proyectada
         #expect(outcome.freedBytes == 0)             // nada se borró de verdad (antes == después)
     }
@@ -55,7 +55,7 @@ struct SimulatorCleanerServiceTests {
         let totalChecks = baseline.value // verificaciones totales del flujo completo
 
         #expect(full.records.count == 2)
-        #expect(full.records.map(\.name) == ["Borrar huérfanos (unavailable)", "Caché de simuladores"])
+        #expect(full.records.map(\.name) == ["Delete orphans (unavailable)", "Simulator caches"])
 
         // Cancel en la última verificación: la caché (última operación) se salta,
         // pero el elemento en curso (huérfanos) ya se completó.
@@ -66,8 +66,8 @@ struct SimulatorCleanerServiceTests {
         }
 
         #expect(cancelled.records.count == 1)
-        #expect(cancelled.records.first?.name == "Borrar huérfanos (unavailable)")
-        #expect(!cancelled.records.contains { $0.name == "Caché de simuladores" })
+        #expect(cancelled.records.first?.name == "Delete orphans (unavailable)")
+        #expect(!cancelled.records.contains { $0.name == "Simulator caches" })
     }
 
     @Test("execute: en el entorno de pruebas parseAll() devuelve vacío: el dispositivo seleccionado se trata como huérfano")
@@ -77,7 +77,7 @@ struct SimulatorCleanerServiceTests {
 
         let outcome = await service.execute(elements: elements, simulate: true) { false }
 
-        #expect(outcome.records.map(\.name) == ["Borrar huérfanos (unavailable)"])
+        #expect(outcome.records.map(\.name) == ["Delete orphans (unavailable)"])
     }
 }
 

@@ -34,7 +34,10 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
     /// Convierte la lectura de B en la lista de artefactos de A.
     /// Reglas de recomendación (S5-S10):
     ///  - dispositivo huérfano (!isAvailable) → .recommended, borrable.
-    ///  - disponible → .none, no borrable; .unsafe si está booted.
+    ///  - disponible conservado (el de mayor tamaño de su tipo: 1 iPhone,
+    ///    1 iPad, 1 Apple Watch, …) → .none, no borrable; .unsafe si booted.
+    ///  - disponible no conservado → .recommended, borrable (según la regla
+    ///    "keep one per device type"); .unsafe si está booted.
     ///  - datos sin dispositivo → .recommended, borrable.
     ///  - runtime viejo → .optional, no borrable en A (asset de sistema).
     ///  - runtime más reciente → no aparece.
@@ -46,11 +49,16 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
         cacheBytes: Int64?
     ) -> [DeveloperArtifact] {
         var artifacts: [DeveloperArtifact] = []
+        // Regla de conservación compartida con B: se conserva el dispositivo
+        // disponible de mayor tamaño de cada tipo (1 iPhone, 1 iPad, 1 Watch…).
+        let keptUDIDs = SimulatorCleanerSelection.keptDeviceUDIDs(devices)
 
-        // Dispositivos: huérfanos (borrables) + disponibles (no borrables).
+        // Dispositivos: huérfanos (borrables) + disponibles conservados (no
+        // borrables) + disponibles no conservados (borrables).
         for device in devices {
             let isOrphan = device.isAvailable != true
             let isRunning = device.state == "booted"
+            let isKept = !isOrphan && keptUDIDs.contains(device.udid)
 
             let artifactType: String
             let recommendation: CleanupRecommendation
@@ -73,16 +81,24 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                 // S5: huérfano → borrable, "No está disponible".
                 artifactType = "Unavailable Device"
                 recommendation = .recommended
-                reason = "Sin usar: Xcode ya no lo reconoce"
+                reason = "Unused: Xcode no longer recognizes it"
                 safeToDelete = true
                 riskLevel = .safe
                 rebuildCostEstimate = "Recreate anytime"
-            } else {
-                // S5/S10: disponible → .none, no borrable; booted → .unsafe.
+            } else if isKept {
+                // S5/S10: disponible conservado → .none, no borrable; booted → .unsafe.
                 artifactType = "Simulator Device"
                 recommendation = .none
                 reason = nil
                 safeToDelete = false
+                riskLevel = isRunning ? .unsafe : .safe
+                rebuildCostEstimate = isRunning ? "Cannot delete while running" : "Recreate in seconds"
+            } else {
+                // No conservado por "keep one per device type" → borrable.
+                artifactType = "Simulator Device"
+                recommendation = .recommended
+                reason = "Not the largest \(device.type.displayLabel) available — keep one per device type"
+                safeToDelete = true
                 riskLevel = isRunning ? .unsafe : .safe
                 rebuildCostEstimate = isRunning ? "Cannot delete while running" : "Recreate in seconds"
             }
@@ -96,7 +112,9 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     riskLevel: riskLevel,
                     rebuildCostEstimate: rebuildCostEstimate,
                     lastUsedDate: nil,
-                    explanationText: reason ?? "",
+                    // La explicación alimenta la sección "What is this?" del
+                    // detalle: un dispositivo disponible no puede quedar vacío.
+                    explanationText: reason ?? "Registered in Xcode. Not deleted from the artifact list; remove it from Xcode's Simulators.",
                     underlyingPaths: [devicePath(udid: device.udid)],
                     recommendation: recommendation,
                     simulatorArtifactSubtitle: subtitle
@@ -115,7 +133,7 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     riskLevel: .safe,
                     rebuildCostEstimate: "Recreate anytime",
                     lastUsedDate: nil,
-                    explanationText: "No pertenece a ningún simulador",
+                    explanationText: "Does not belong to any simulator",
                     underlyingPaths: [url],
                     recommendation: .recommended
                 )
@@ -135,7 +153,7 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     riskLevel: .unknown,
                     rebuildCostEstimate: "Reinstallable in minutes",
                     lastUsedDate: nil,
-                    explanationText: "No es la versión más reciente de su plataforma",
+                    explanationText: "Not the latest version for its platform",
                     underlyingPaths: [],
                     recommendation: .optional,
                     simulatorArtifactSubtitle: runtime.name
@@ -152,9 +170,9 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     sizeBytes: cacheBytes,
                     safeToDelete: true,
                     riskLevel: .safe,
-                    rebuildCostEstimate: "Regenera en segundos",
+                    rebuildCostEstimate: "Regenerates in seconds",
                     lastUsedDate: nil,
-                    explanationText: "Se regenera sola",
+                    explanationText: "Regenerates on its own",
                     underlyingPaths: [cachePath()],
                     recommendation: .optional
                 )
