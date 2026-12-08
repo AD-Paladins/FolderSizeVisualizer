@@ -60,9 +60,11 @@ struct ArtifactDetailView: View {
                 // Details
                 VStack(alignment: .leading, spacing: 20) {
 
-                    // What is this?
-                    DetailSection(title: "What is this?", icon: "info.circle") {
-                        MarkdownText(markdownString: artifact.explanationText)
+                    // What is this? (se oculta si no hay explicación)
+                    if !artifact.explanationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        DetailSection(title: "What is this?", icon: "info.circle") {
+                            MarkdownText(markdownString: artifact.explanationText)
+                        }
                     }
 
                     // Installed Packages (venv-specific)
@@ -103,6 +105,57 @@ struct ArtifactDetailView: View {
                                                         .font(.system(size: 5))
                                                         .foregroundStyle(.secondary)
                                                     Text(pkg)
+                                                        .font(.caption)
+                                                        .foregroundStyle(.primary)
+                                                }
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .frame(maxHeight: 200)
+                                }
+                            }
+                        }
+                    }
+
+                    // Installed Homebrew dependencies
+                    if let deps = artifact.homebrewDependencies, artifact.toolName == .homebrew, !deps.isEmpty {
+                        DetailSection(
+                            title: "Homebrew Dependencies (\(deps.count))",
+                            icon: "shippingbox"
+                        ) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Spacer()
+                                    Button("Copy List") {
+                                        copyToClipboard(deps.map(\.displayText).joined(separator: "\n"))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                }
+
+                                if deps.count <= 15 {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ForEach(deps) { dep in
+                                            HStack(spacing: 8) {
+                                                Image(systemName: dep.kind.systemImage)
+                                                    .font(.system(size: 9))
+                                                    .foregroundStyle(.secondary)
+                                                Text(dep.displayText)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.primary)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    ScrollView(.vertical) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ForEach(deps) { dep in
+                                                HStack(spacing: 8) {
+                                                    Image(systemName: dep.kind.systemImage)
+                                                        .font(.system(size: 9))
+                                                        .foregroundStyle(.secondary)
+                                                    Text(dep.displayText)
                                                         .font(.caption)
                                                         .foregroundStyle(.primary)
                                                 }
@@ -186,6 +239,21 @@ struct ArtifactDetailView: View {
                         DetailSection(title: "Last Used", icon: "calendar") {
                             Text(artifact.lastUsedDescription)
                                 .font(.body)
+                        }
+                    }
+
+                    // Recommendation
+                    if let recommendation = artifact.recommendation {
+                        DetailSection(title: "Recommendation", icon: "hand.point.up.fill") {
+                            HStack {
+                                Image(systemName: recommendationIcon(for: recommendation))
+                                    .foregroundStyle(recommendationColor(for: recommendation))
+
+                                Text(recommendation.displayText)
+                                    .font(.body)
+
+                                Spacer()
+                            }
                         }
                     }
 
@@ -281,6 +349,22 @@ struct ArtifactDetailView: View {
         } catch {
             print("Failed to write backup: \(error)")
             backupError = error.localizedDescription
+        }
+    }
+
+    private func recommendationIcon(for recommendation: CleanupRecommendation) -> String {
+        switch recommendation {
+        case .recommended: return "hand.point.up.fill"
+        case .optional: return "questionmark.circle.fill"
+        case .none: return "hand.point.down.fill"
+        }
+    }
+
+    private func recommendationColor(for recommendation: CleanupRecommendation) -> Color {
+        switch recommendation {
+        case .recommended: return .green
+        case .optional: return .orange
+        case .none: return .secondary
         }
     }
 

@@ -51,6 +51,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
     case git
     case localLLMs
     case venv
+    case simulatorCleaner
     
     var id: String { rawValue }
     
@@ -68,6 +69,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
         case .git: return "Git"
         case .localLLMs: return "Local LLMs"
         case .venv: return "Python Virtual Environments"
+        case .simulatorCleaner: return "Simulator Cleaner"
         }
     }
     
@@ -85,6 +87,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
         case .git: return "arrow.triangle.branch"
         case .localLLMs: return "brain.head.profile.fill"
         case .venv: return "terminal.fill"
+        case .simulatorCleaner: return "wrench"
         }
     }
 }
@@ -92,7 +95,7 @@ enum DeveloperTool: String, Codable, CaseIterable, Identifiable, Sendable {
 // MARK: - Developer Artifact
 
 /// Represents a single artifact created by a developer tool
-struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
+nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
     let id: UUID
     let toolName: DeveloperTool
     let artifactType: String
@@ -104,7 +107,24 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
     let explanationText: String
     let underlyingPaths: [URL]
     let installedPackages: [String]?
-    
+    /// Installed Homebrew dependencies (formulas + casks) reported by `brew list`.
+    /// `nil` when the list could not be determined (e.g. Homebrew not runnable).
+    let homebrewDependencies: [HomebrewDependency]?
+    /// Recommendation for this artifact (e.g. from the Simulator Cleaner rules).
+    /// `nil` for artifacts without a specific recommendation (all non-simulator
+    /// artifacts). Exposed for the UI to show it in the list (S12).
+    let recommendation: CleanupRecommendation?
+    /// Human-readable subtitle for simulator artifacts shown under the artifact
+    /// type in the card: a device's "name · OS" (e.g. "iPhone 12 · 17.2"), an
+    /// unavailable device "name · <reason>", or a runtime name (e.g. "iOS 18.2").
+    /// `nil` for non-simulator artifacts.
+    let simulatorArtifactSubtitle: String?
+    /// UDID when this artifact is a simulator device whose data folder must be
+    /// deleted through `xcrun simctl delete <UDID>` instead of FileManager.
+    /// `nil` for every other artifact (including simulator caches, which the
+    /// cleaner spec explicitly sanctions for FileManager deletion).
+    let simulatorDeleteUDID: String?
+
     init(
         id: UUID = UUID(),
         toolName: DeveloperTool,
@@ -116,7 +136,11 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         lastUsedDate: Date? = nil,
         explanationText: String,
         underlyingPaths: [URL],
-        installedPackages: [String]? = nil
+        installedPackages: [String]? = nil,
+        homebrewDependencies: [HomebrewDependency]? = nil,
+        recommendation: CleanupRecommendation? = nil,
+        simulatorArtifactSubtitle: String? = nil,
+        simulatorDeleteUDID: String? = nil
     ) {
         self.id = id
         self.toolName = toolName
@@ -129,6 +153,39 @@ struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable {
         self.explanationText = explanationText
         self.underlyingPaths = underlyingPaths
         self.installedPackages = installedPackages
+        self.homebrewDependencies = homebrewDependencies
+        self.recommendation = recommendation
+        self.simulatorArtifactSubtitle = simulatorArtifactSubtitle
+        self.simulatorDeleteUDID = simulatorDeleteUDID
+    }
+
+    /// Returns a copy of this artifact with the Homebrew dependency list set.
+    /// Used to enrich an existing artifact (e.g. the Cellar) once `brew list`
+    /// has run, without mutating the original.
+    func applying(homebrewDependencies: [HomebrewDependency]) -> DeveloperArtifact {
+        var enrichedExplanation = explanationText
+        if !enrichedExplanation.hasSuffix("\n") {
+            enrichedExplanation += "\n"
+        }
+        enrichedExplanation += "\n\n**\(homebrewDependencies.count) Homebrew \(homebrewDependencies.count == 1 ? "package installed" : "packages installed").** Run `brew upgrade` to update them."
+
+        return DeveloperArtifact(
+            id: id,
+            toolName: toolName,
+            artifactType: artifactType,
+            sizeBytes: sizeBytes,
+            safeToDelete: safeToDelete,
+            riskLevel: riskLevel,
+            rebuildCostEstimate: rebuildCostEstimate,
+            lastUsedDate: lastUsedDate,
+            explanationText: enrichedExplanation,
+            underlyingPaths: underlyingPaths,
+            installedPackages: installedPackages,
+            homebrewDependencies: homebrewDependencies,
+            recommendation: recommendation,
+            simulatorArtifactSubtitle: simulatorArtifactSubtitle,
+            simulatorDeleteUDID: simulatorDeleteUDID
+        )
     }
     
     var formattedSize: String {
