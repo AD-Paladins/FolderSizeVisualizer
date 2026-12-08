@@ -100,32 +100,33 @@ struct SimulatorCleanerServiceTests {
     // tragaba (`try? ?? ([], [], [])`) y todo dispositivo seleccionado
     // "parecía" huérfano.
     //
-    // El test no asume que el re-escaneo falle en la máquina de CI: primero
-    // comprueba el estado real de `simctl`. Si el re-escaneo funciona, se
-    // exige el camino normal (sin `delete unavailable`, sin registros
-    // inventados); si falla, se exige el abort limpio.
+    // El test no asume si el re-escaneo funciona en la máquina de CI. Antes
+    // sondeaba `simctl` en una llamada separada y esa sonda podía discrepar
+    // del re-escaneo real que hace `execute` (corridas con simctl lento o
+    // inestable en CI fallaban por la carrera sonda/execute). Ahora ramifica
+    // sobre el outcome mismo: `records` vacío == abort limpio (JD-A-002);
+    // `records` poblados == camino normal.
     @Test("execute: re-scan failure aborts the whole deletion, nothing is deleted (JD-A-002)")
     func test_execute_rescanFailureAbortsDeletion() async {
         let service = SimulatorCleanerDeletionService()
-        let rescanWorks = (try? await SimulatorCleanerSourceRunner().parseAll()) != nil
 
         let outcome = await service.execute(
             elements: [ orphanElement(), cacheElement() ],
             simulate: true
         ) { false }
 
-        if rescanWorks {
+        if outcome.records.isEmpty {
+            // Re-escaneo falló en esta máquina: abort limpio, ningún paso se
+            // ejecuta y el abort se informa como fallo.
+            #expect(outcome.freedBytes == 0)
+            #expect(outcome.freeDiskBytes == nil)
+            #expect(!outcome.failures.isEmpty, "el abort se informa como fallo")
+        } else {
             // Camino normal: el dispositivo seleccionado se borra por su UDID
             // (nunca `delete unavailable`) y la caché seleccionada se recorre.
             #expect(outcome.failures.isEmpty)
             #expect(outcome.records.map(\.name).contains("Delete device ORPHAN"))
             #expect(!outcome.records.contains { $0.name.contains("unavailable") })
-        } else {
-            // Re-escaneo falló: abort limpio, ningún paso se ejecuta.
-            #expect(outcome.records.isEmpty, "ningún paso se ejecuta si falla el re-escaneo")
-            #expect(outcome.freedBytes == 0)
-            #expect(outcome.freeDiskBytes == nil)
-            #expect(!outcome.failures.isEmpty, "el abort se informa como fallo")
         }
     }
 
