@@ -31,8 +31,10 @@ extension CleanerScan {
         // Datos sin dispositivo: tratan como huérfanos ("Recomendado borrar").
         elements.append(contentsOf: dataWithoutDeviceElements)
 
-        // Runtimes viejos: runtime que no es el más reciente de su plataforma -> "Optional".
-        for runtime in runtimes where !isNewestRuntime(of: runtime, among: runtimes) {
+        // Runtimes viejos: runtime que no es el más reciente de SU PLATAFORMA
+        // -> "Optional". La comparación vive en un solo lugar:
+        // SimulatorRuntimeVersion.isNewest.
+        for runtime in runtimes where !SimulatorRuntimeVersion.isNewest(runtime: runtime, among: runtimes) {
             elements.append(CleanupElement(
                 id: "runtime-\(runtime.id)",
                 kind: .runtime,
@@ -70,43 +72,17 @@ extension CleanerScan {
     }
 }
 
-// MARK: - Helpers
-
-/// Indica si `runtime` es el más reciente entre los runtimes dados.
-private func isNewestRuntime(of runtime: CleanerRuntime, among runtimes: [CleanerRuntime]) -> Bool {
-    let current = versionComponents(of: runtime.version)
-    return !runtimes.contains { other in
-        other.id != runtime.id && versionIsNewer(other.version, current)
-    }
-}
-
-/// Extrae los componentes numéricos de una versión tipo "18.2".
-private func versionComponents(of version: String?) -> [Int] {
-    guard let version else { return [] }
-    return version.split(separator: ".").compactMap { Int($0) }
-}
-
-/// `true` si la versión `a` es más nueva que `b`.
-private func versionIsNewer(_ a: String?, _ b: [Int]) -> Bool {
-    let aComponents = versionComponents(of: a)
-    guard !aComponents.isEmpty else { return false }
-    var index = 0
-    while index < aComponents.count && index < b.count {
-        if aComponents[index] != b[index] { return aComponents[index] > b[index] }
-        index += 1
-    }
-    return aComponents.count > b.count
-}
-
 // MARK: - Datos sin dispositivo
 
 /// Crea un elemento de limpieza por cada carpeta que no corresponde a ningún dispositivo.
+/// El `kind` es `.data` (no `.device`): su id `data-<folder>` NO es un UDID y
+/// no debe fluir hacia las selecciones de dispositivos.
 enum SimulatorCleanerDataWithoutDevice {
     static func elements(from urls: [URL]) -> [CleanupElement] {
         urls.map { url in
             CleanupElement(
                 id: "data-\(url.lastPathComponent)",
-                kind: .device,
+                kind: .data,
                 name: url.lastPathComponent.isEmpty ? "Folder without UDID" : url.lastPathComponent,
                 bytes: nil,
                 reason: "Does not belong to any simulator",

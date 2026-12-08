@@ -39,7 +39,7 @@ struct SimulatorCleanerServiceTests {
         let outcome = await service.execute(elements: elements, simulate: true) { false }
 
         #expect(outcome.records.count == 2) // huérfano + caché se recorre
-        #expect(outcome.records.map(\.name) == ["Delete orphans (unavailable)", "Simulator caches"])
+        #expect(outcome.records.map(\.name) == ["Delete device ORPHAN", "Simulator caches"])
         #expect(outcome.freedBytes != totalSelected) // 197: no es la suma proyectada
         #expect(outcome.freedBytes == 0)             // nada se borró de verdad (antes == después)
     }
@@ -55,7 +55,7 @@ struct SimulatorCleanerServiceTests {
         let totalChecks = baseline.value // verificaciones totales del flujo completo
 
         #expect(full.records.count == 2)
-        #expect(full.records.map(\.name) == ["Delete orphans (unavailable)", "Simulator caches"])
+        #expect(full.records.map(\.name) == ["Delete device ORPHAN", "Simulator caches"])
 
         // Cancel en la última verificación: la caché (última operación) se salta,
         // pero el elemento en curso (huérfanos) ya se completó.
@@ -66,18 +66,67 @@ struct SimulatorCleanerServiceTests {
         }
 
         #expect(cancelled.records.count == 1)
-        #expect(cancelled.records.first?.name == "Delete orphans (unavailable)")
+        #expect(cancelled.records.first?.name == "Delete device ORPHAN")
         #expect(!cancelled.records.contains { $0.name == "Simulator caches" })
     }
 
-    @Test("execute: en el entorno de pruebas parseAll() devuelve vacío: el dispositivo seleccionado se trata como huérfano")
-    func test_execute_selectedDeviceTreatedAsOrphanWhenSourcesEmpty() async {
+    // JD-A-002: si el re-escaneo obligatorio falla, el borrado entero se
+    // ABORTA: ningún paso se ejecuta y se informa el fallo. Antes el error se
+    // tragaba (`try? ?? ([], [], [])`) y todo dispositivo seleccionado
+    // "parecía" huérfano.
+    //
+    // El test no asume que el re-escaneo falle en la máquina de CI: primero
+    // comprueba el estado real de `simctl`. Si el re-escaneo funciona, se
+    // exige el camino normal (sin `delete unavailable`, sin registros
+    // inventados); si falla, se exige el abort limpio.
+    @Test("execute: re-scan failure aborts the whole deletion, nothing is deleted (JD-A-002)")
+    func test_execute_rescanFailureAbortsDeletion() async {
         let service = SimulatorCleanerDeletionService()
-        let elements = [ orphanElement() ]
+        let rescanWorks = (try? await SimulatorCleanerSourceRunner().parseAll()) != nil
 
-        let outcome = await service.execute(elements: elements, simulate: true) { false }
+        let outcome = await service.execute(
+            elements: [ orphanElement(), cacheElement() ],
+            simulate: true
+        ) { false }
 
-        #expect(outcome.records.map(\.name) == ["Delete orphans (unavailable)"])
+        if rescanWorks {
+            // Camino normal: el dispositivo seleccionado se borra por su UDID
+            // (nunca `delete unavailable`) y la caché seleccionada se recorre.
+            #expect(outcome.failures.isEmpty)
+            #expect(outcome.records.map(\.name).contains("Delete device ORPHAN"))
+            #expect(!outcome.records.contains { $0.name.contains("unavailable") })
+        } else {
+            // Re-escaneo falló: abort limpio, ningún paso se ejecuta.
+            #expect(outcome.records.isEmpty, "ningún paso se ejecuta si falla el re-escaneo")
+            #expect(outcome.freedBytes == 0)
+            #expect(outcome.freeDiskBytes == nil)
+            #expect(!outcome.failures.isEmpty, "el abort se informa como fallo")
+        }
+    }
+
+    // JD-A-001: los datos sin dispositivo son kind .data; aunque estén
+    // seleccionados, NUNCA aportan UDIDs a la selección de dispositivos
+    // (su id "data-<folder>" no pasa a `simctl delete`).
+    @Test("execute: data-without-device selection never produces device UDIDs (JD-A-001)")
+    func test_execute_dataElementNotTreatedAsDeviceUDID() async {
+        let service = SimulatorCleanerDeletionService()
+        let dataElement = CleanupElement(
+            id: "data-folder-without-udid",
+            kind: .data,
+            name: "folder-without-udid",
+            bytes: nil,
+            reason: "Does not belong to any simulator",
+            recommendation: .recommended,
+            isSelected: true,
+            isBlocked: false
+        )
+
+        let outcome = await service.execute(elements: [ dataElement ], simulate: true) { false }
+
+        #expect(!outcome.records.contains { $0.name.hasPrefix("Delete device data-") },
+                "un dato sin dispositivo no puede volverse un UDID de simctl delete")
+        #expect(!outcome.records.contains { $0.name.contains("data-folder-without-udid") },
+                "ningún registro menciona el pseudo-UDID data-<folder>")
     }
 }
 
@@ -137,5 +186,25 @@ struct SimulatorCleanerFlowTests {
         #expect(flag.value == true)
         flag.set(false)
         #expect(flag.value == false)
+    }
+
+    // JD-A-004: reset() re-arms the cancellation flag, so one cancelled
+    // cleanup can never leave the flow permanently dead for the session.
+    @Test("reset clears a previously cancelled state (JD-A-004)")
+    @MainActor
+    func test_reset_clearsCancellationFlag() async {
+        let viewModel = SimulatorCleanerFlowViewModel()
+        viewModel.cancelProgress()
+        viewModel.reset()
+        // Sin elementos seleccionados no se puede entrar a Progreso; si
+        // startProgress no vuelve a armar el flag, la próxima corrida
+        // quedaría muerta (Freed 0 GB sin fallos). Verificamos que el reset
+        // deja el flujo en estado limpio y que una corrida nueva arranca.
+        #expect(viewModel.stage == .scan)
+        #expect(viewModel.progressSteps.isEmpty)
+        #expect(viewModel.result == nil)
+        viewModel.elements = [CleanupElement(id: "device-X", kind: .device, name: "X", bytes: 1, reason: nil, recommendation: .recommended, isSelected: true, isBlocked: false)]
+        viewModel.startProgress()
+        #expect(viewModel.stage == .progress)
     }
 }

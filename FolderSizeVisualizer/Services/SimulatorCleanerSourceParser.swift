@@ -8,6 +8,9 @@ import Foundation
 // MARK: - DTOs for `simctl ... --json` outputs
 
 private nonisolated struct DevicesResponse: Decodable {
+    // La clave es el identificador del runtime (p. ej.
+    // `com.apple.CoreSimulator.SimRuntime.iOS-18-2`); de ahí sale la versión
+    // del dispositivo cuando `simctl` no incluye otro dato de versión.
     let devices: [String: [DeviceDTO]]
 }
 
@@ -43,19 +46,28 @@ private nonisolated struct RuntimeImageDTO: Decodable {
 nonisolated enum SimulatorCleanerSourceParser {
 
     /// Decodifica `xcrun simctl list devices --json`.
+    ///
+    /// `osVersion` sale del identificador del runtime bajo el que `simctl`
+    /// agrupa cada dispositivo (`SimRuntime.<Platform>-<major>[-<minor>]`,
+    /// p. ej. `...SimRuntime.iOS-18-2` → "18.2"). Sin esto, las guardas de
+    /// protección de runtimes ("un runtime lo necesita un dispositivo que se
+    /// conserva") nunca podrían dispararse.
     static func parseDevices(from data: Data) throws -> [CleanerDevice] {
         let response = try JSONDecoder().decode(DevicesResponse.self, from: data)
-        return response.devices.values.flatMap { $0 }.map { dto in
-            CleanerDevice(
-                udid: dto.udid,
-                name: dto.name,
-                type: Self.deviceType(named: dto.name),
-                osVersion: nil,
-                state: dto.state,
-                isAvailable: dto.isAvailable,
-                availabilityError: nil,
-                sizeBytes: nil
-            )
+        return response.devices.flatMap { runtimeIdentifier, dtos in
+            let version = Self.runtimeVersion(from: runtimeIdentifier)
+            return dtos.map { dto in
+                CleanerDevice(
+                    udid: dto.udid,
+                    name: dto.name,
+                    type: Self.deviceType(named: dto.name),
+                    osVersion: version,
+                    state: dto.state,
+                    isAvailable: dto.isAvailable,
+                    availabilityError: nil,
+                    sizeBytes: nil
+                )
+            }
         }
     }
 
@@ -128,6 +140,32 @@ nonisolated enum SimulatorCleanerSourceParser {
     }
 
     // MARK: - Helpers
+
+    /// Extrae la versión del identificador de runtime de `simctl`
+    /// (`com.apple.CoreSimulator.SimRuntime.iOS-18-2` → "18.2").
+    /// La versión son todos los segmentos tras el nombre de plataforma; se
+    /// busca la primera coma seguida de dígitos para soportar runtimes cuyo
+    /// nombre lleva coma (p. ej. `iOS Simulator,Runtime-18-2`).
+    private static func runtimeVersion(from identifier: String) -> String? {
+        guard let versionStart = Self.versionStart(in: identifier) else { return nil }
+        let version = identifier[versionStart...].replacingOccurrences(of: "-", with: ".")
+        guard !version.isEmpty else { return nil }
+        return version
+    }
+
+    /// Índice del primer dígito que inicia el sufijo de versión: la primera
+    /// coma seguida de un dígito ("…iOS-18-2": la coma antes de "18").
+    private nonisolated static func versionStart(in identifier: String) -> String.Index? {
+        var searchFrom = identifier.startIndex
+        while let dash = identifier[searchFrom...].firstIndex(of: "-") {
+            let next = identifier.index(after: dash)
+            if next < identifier.endIndex, identifier[next].isNumber {
+                return next
+            }
+            searchFrom = next
+        }
+        return nil
+    }
 
     /// Mapeo simple de nombre de dispositivo a tipo, según el glosario de la spec.
     private static func deviceType(named name: String) -> SimulatorDeviceType {

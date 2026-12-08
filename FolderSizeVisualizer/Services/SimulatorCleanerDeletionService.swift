@@ -38,10 +38,32 @@ actor SimulatorCleanerDeletionService {
         simulate: Bool,
         isCanceled: @Sendable @escaping () -> Bool = { false }
     ) async -> SimulatorCleanerDeletionOutcome {
+        do {
+            return try await runDelete(elements: elements, simulate: simulate, isCanceled: isCanceled)
+        } catch {
+            // El re-escaneo obligatorio falló (p. ej. xcrun/simctl no responde).
+            // Se aborta TODO el borrado: con fuentes vacías cada dispositivo
+            // seleccionado parecería huérfano y se borrarían cosas que el
+            // usuario no revisó. Ningún paso se ejecuta.
+            return SimulatorCleanerDeletionOutcome(
+                records: [],
+                failures: ["Re-scan failed before deleting; nothing was deleted."],
+                freeDiskBytes: nil,
+                freedBytes: 0
+            )
+        }
+    }
+
+    private func runDelete(
+        elements: [CleanupElement],
+        simulate: Bool,
+        isCanceled: @Sendable @escaping () -> Bool
+    ) async throws -> SimulatorCleanerDeletionOutcome {
         let log = DeletionLog()
 
-        // 1. Re-escanear justo antes de empezar.
-        let (freshDevices, freshRuntimes, freshDataWithoutDevice) = (try? await SimulatorCleanerSourceRunner().parseAll()) ?? ([], [], [])
+        // 1. Re-escanear justo antes de empezar. Si falla, se propaga el error
+        //    y se aborta el borrado completo (no se continúa con fuentes vacías).
+        let (freshDevices, freshRuntimes, freshDataWithoutDevice) = try await SimulatorCleanerSourceRunner().parseAll()
 
         // Medir el espacio libre real antes de empezar (197).
         let freeBytesBefore = DiskFreeSpace.availableBytes()
@@ -55,24 +77,30 @@ actor SimulatorCleanerDeletionService {
             }
         }
 
-        // 3. Borrar dispositivos seleccionados (el grupo de huérfanos usa `delete unavailable`).
+        // 3. Borrar dispositivos seleccionados: SOLO los UDIDs que el usuario
+        //    seleccionó, uno por uno con `simctl delete <UDID>`. Nunca
+        //    `simctl delete unavailable`: ese comando borraria TODOS los
+        //    huérfanos de la máquina, incluidos los que el usuario no vio ni
+        //    seleccionó en la pantalla de revisión.
         if !isCanceled() {
-            let orphanUDIDs = Set(selectedDeviceUDIDs(in: elements).filter { udid in
-                freshDevices.first(where: { $0.udid == udid })?.isAvailable != true
-            })
-            if !orphanUDIDs.isEmpty {
-                await runCommand(["simctl", "delete", "unavailable"], log: log, simulate: simulate, name: "Delete orphans (unavailable)")
-            }
-            for udid in selectedDeviceUDIDs(in: elements) where !orphanUDIDs.contains(udid) {
+            for udid in selectedDeviceUDIDs(in: elements) {
                 await runCommand(["simctl", "delete", udid], log: log, simulate: simulate, name: "Delete device \(udid)")
             }
         }
 
-        // 4. Borrar datos sin dispositivo: solo la carpeta exacta, y solo si su
-        //    nombre sigue sin ser un UDID conocido.
+        // 4. Borrar datos sin dispositivo: solo las carpetas seleccionadas por
+        //    el usuario (`kind == .data`, `isSelected`), la carpeta exacta, y
+        //    solo si su nombre sigue sin ser un UDID conocido.
         if !isCanceled() {
             let knownUDIDs = Set(freshDevices.map { $0.udid })
-            for url in freshDataWithoutDevice where !knownUDIDs.contains(url.lastPathComponent) {
+            let selectedFolderNames = Set(
+                elements
+                    .filter { $0.kind == .data && $0.isSelected }
+                    .map { $0.id.replacingOccurrences(of: "data-", with: "") }
+            )
+            for url in freshDataWithoutDevice
+            where selectedFolderNames.contains(url.lastPathComponent)
+                && !knownUDIDs.contains(url.lastPathComponent) {
                 await deleteFolder(url, log: log, simulate: simulate, name: url.lastPathComponent)
             }
         }
@@ -114,6 +142,8 @@ actor SimulatorCleanerDeletionService {
 
     // MARK: - Helpers
 
+    /// UDIDs de dispositivos realmente seleccionados. Solo `kind == .device`:
+    /// los datos sin dispositivo (`kind == .data`) NUNCA aportan UDIDs.
     private func selectedDeviceUDIDs(in elements: [CleanupElement]) -> [String] {
         elements
             .filter { $0.kind == .device && $0.isSelected }

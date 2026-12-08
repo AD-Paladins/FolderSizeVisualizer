@@ -31,6 +31,28 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
             .appendingPathComponent("Library/Developer/CoreSimulator/Caches")
     }
 
+    /// La carpeta raíz de datos de dispositivos de simulador.
+    static var simulatorDevicesRoot: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/CoreSimulator/Devices")
+    }
+
+    /// `true` si la ruta es la carpeta de datos de UN dispositivo de
+    /// simulador (`CoreSimulator/Devices/<UDID>`): una carpeta hija directa
+    /// de la raíz de dispositivos que no es la caché ni un subdirectorio
+    /// conocido. Esas rutas NO se borran con FileManager: el borrado de datos
+    /// de un dispositivo pasa por `xcrun simctl delete <UDID>`.
+    static func isSimulatorDeviceDataPath(_ url: URL) -> Bool {
+        let standardized = url.standardizedFileURL
+        guard standardized.pathExtension != "cache" else { return false }
+        let parent = standardized.deletingLastPathComponent().standardizedFileURL
+        guard parent.path == simulatorDevicesRoot.path else { return false }
+        let leaf = standardized.lastPathComponent
+        guard !leaf.isEmpty else { return false }
+        // Subdirectorios de estructura de la raíz (no datos de un dispositivo).
+        return !["DeviceTypes", "DeviceSets", "Images", "Profiles", "Xcode Device Support"].contains(leaf)
+    }
+
     /// Convierte la lectura de B en la lista de artefactos de A.
     /// Reglas de recomendación (S5-S10):
     ///  - dispositivo huérfano (!isAvailable) → .recommended, borrable.
@@ -117,7 +139,13 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
                     explanationText: reason ?? "Registered in Xcode. Not deleted from the artifact list; remove it from Xcode's Simulators.",
                     underlyingPaths: [devicePath(udid: device.udid)],
                     recommendation: recommendation,
-                    simulatorArtifactSubtitle: subtitle
+                    simulatorArtifactSubtitle: subtitle,
+                    // Marca para el camino de borrado de artefactos:
+                    // `ArtifactScanService.deleteArtifact` debe borrar este
+                    // dispositivo con `xcrun simctl delete <UDID>`, nunca con
+                    // FileManager.removeItem (la spec del limpiador solo
+                    // sanciona FileManager para la caché).
+                    simulatorDeleteUDID: device.udid
                 )
             )
         }
@@ -140,8 +168,9 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
             )
         }
 
-        // Runtimes viejos (el más reciente de todos no aparece). Regla de B, versión a versión.
-        for runtime in runtimes where !isNewestRuntime(runtime, among: runtimes) {
+        // Runtimes viejos (el más reciente de SU PLATAFORMA no aparece).
+        // Regla compartida con B: SimulatorRuntimeVersion.isNewest.
+        for runtime in runtimes where !SimulatorRuntimeVersion.isNewest(runtime: runtime, among: runtimes) {
             artifacts.append(
                 DeveloperArtifact(
                     toolName: .iosSimulator,
@@ -180,32 +209,5 @@ nonisolated enum SimulatorCleanerToArtifact: Sendable {
         }
 
         return artifacts
-    }
-
-    /// Regla de B: un runtime es el más reciente si ningún otro runtime tiene
-    /// versión mayor. (Comparación de versión pura, igual que Grouping.)
-    private static func isNewestRuntime(_ runtime: CleanerRuntime, among runtimes: [CleanerRuntime]) -> Bool {
-        let current = versionComponents(of: runtime.version)
-        return !runtimes.contains { other in
-            other.id != runtime.id && versionIsNewer(other.version, current)
-        }
-    }
-
-    private static func versionComponents(of version: String?) -> [Int] {
-        guard let version else { return [] }
-        return version.split(separator: ".").compactMap { Int($0) }
-    }
-
-    private static func versionIsNewer(_ a: String?, _ b: [Int]) -> Bool {
-        let aComponents = versionComponents(of: a)
-        guard !aComponents.isEmpty else { return false }
-        var index = 0
-        while index < aComponents.count && index < b.count {
-            if aComponents[index] != b[index] {
-                return aComponents[index] > b[index]
-            }
-            index += 1
-        }
-        return aComponents.count > b.count
     }
 }

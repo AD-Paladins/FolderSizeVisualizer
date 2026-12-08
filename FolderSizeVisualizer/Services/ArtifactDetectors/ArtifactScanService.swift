@@ -272,23 +272,64 @@ actor ArtifactScanService {
     /// Delete an artifact safely
     /// - Parameter artifact: The artifact to delete
     /// - Returns: Success status and optional error message
+    ///
+    /// Simulator device data (`CoreSimulator/Devices/<UDID>`) is NEVER removed
+    /// with FileManager: it goes through `xcrun simctl delete <UDID>` (repo
+    /// rule: simulator deletion only via simctl; the cleaner spec's only
+    /// FileManager exception is the caches folder). This also covers a booted
+    /// simulator, whose data folder must not be pulled out from under a running
+    /// device.
     func deleteArtifact(_ artifact: DeveloperArtifact) async -> (success: Bool, error: String?) {
         guard artifact.safeToDelete else {
             return (false, "Artifact is marked as unsafe to delete")
         }
-        
+
+        var failures: [String] = []
+
+        // Simulator device: route through simctl instead of FileManager.
+        if let udid = simulatorDeleteUDID(for: artifact) {
+            guard let result = await fileHelper.runProcess(
+                launchPath: "/usr/bin/xcrun",
+                arguments: ["simctl", "delete", udid]
+            ), result.exitCode == 0 else {
+                return (false, "Could not delete simulator device \(udid) with xcrun simctl delete")
+            }
+            clearCache()
+            return (true, nil)
+        }
+
         do {
             for path in artifact.underlyingPaths {
-                try await fileHelper.delete(at: path)
+                do {
+                    try await fileHelper.delete(at: path)
+                } catch {
+                    failures.append("\(path.lastPathComponent): \(error.localizedDescription)")
+                }
             }
-            
-            // Invalidate cache
-            clearCache()
-            
-            return (true, nil)
-        } catch {
-            return (false, "Failed to delete: \(error.localizedDescription)")
         }
+
+        // Invalidate cache
+        clearCache()
+
+        if !failures.isEmpty {
+            return (false, "Failed to delete: " + failures.joined(separator: "; "))
+        }
+        return (true, nil)
+    }
+
+    /// UDID of the simulator device behind this artifact, if any.
+    /// Prefers the explicit marker set by the cleaner mapping; falls back to
+    /// detecting a device data folder under CoreSimulator/Devices/<UDID>.
+    nonisolated private func simulatorDeleteUDID(for artifact: DeveloperArtifact) -> String? {
+        if let udid = artifact.simulatorDeleteUDID, !udid.isEmpty {
+            return udid
+        }
+        guard let path = artifact.underlyingPaths.first,
+              SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(path) else {
+            return nil
+        }
+        let leaf = path.lastPathComponent
+        return leaf.isEmpty ? nil : leaf
     }
     
     /// Delete multiple artifacts

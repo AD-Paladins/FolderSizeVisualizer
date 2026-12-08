@@ -161,6 +161,9 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
 
     func startProgress() {
         stage = .progress
+        // Una cancelación de una ejecución anterior no puede matar en seco
+        // esta: se re-arraanca el flag antes de lanzar los pasos.
+        cancellationFlag.set(false)
         progressSteps = Self.progressStepDefs
         Task {
             await runProgressSteps()
@@ -168,6 +171,7 @@ final class SimulatorCleanerFlowViewModel: ObservableObject {
     }
 
     func reset() {
+        cancellationFlag.set(false)
         stage = .scan
         elements = []
         devices = []

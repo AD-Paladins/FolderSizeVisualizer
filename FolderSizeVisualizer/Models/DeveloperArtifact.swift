@@ -119,6 +119,11 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
     /// unavailable device "name · <reason>", or a runtime name (e.g. "iOS 18.2").
     /// `nil` for non-simulator artifacts.
     let simulatorArtifactSubtitle: String?
+    /// UDID when this artifact is a simulator device whose data folder must be
+    /// deleted through `xcrun simctl delete <UDID>` instead of FileManager.
+    /// `nil` for every other artifact (including simulator caches, which the
+    /// cleaner spec explicitly sanctions for FileManager deletion).
+    let simulatorDeleteUDID: String?
 
     init(
         id: UUID = UUID(),
@@ -134,7 +139,8 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
         installedPackages: [String]? = nil,
         homebrewDependencies: [HomebrewDependency]? = nil,
         recommendation: CleanupRecommendation? = nil,
-        simulatorArtifactSubtitle: String? = nil
+        simulatorArtifactSubtitle: String? = nil,
+        simulatorDeleteUDID: String? = nil
     ) {
         self.id = id
         self.toolName = toolName
@@ -150,6 +156,7 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
         self.homebrewDependencies = homebrewDependencies
         self.recommendation = recommendation
         self.simulatorArtifactSubtitle = simulatorArtifactSubtitle
+        self.simulatorDeleteUDID = simulatorDeleteUDID
     }
 
     /// Returns a copy of this artifact with the Homebrew dependency list set.
@@ -176,7 +183,8 @@ nonisolated struct DeveloperArtifact: Identifiable, Hashable, Codable, Sendable 
             installedPackages: installedPackages,
             homebrewDependencies: homebrewDependencies,
             recommendation: recommendation,
-            simulatorArtifactSubtitle: simulatorArtifactSubtitle
+            simulatorArtifactSubtitle: simulatorArtifactSubtitle,
+            simulatorDeleteUDID: simulatorDeleteUDID
         )
     }
     

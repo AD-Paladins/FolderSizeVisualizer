@@ -150,4 +150,65 @@ final class SimulatorCleanerMapperTests: XCTestCase {
         )
         XCTAssertTrue(artifacts.isEmpty) // sin nada que limpiar, lista vacía
     }
+
+    // JD-A-005: cada dispositivo de simulador lleva su UDID marcado, para que
+    // ArtifactScanService.deleteArtifact lo rutee por `xcrun simctl delete`
+    // en vez de FileManager.removeItem (nunca borrar datos de un dispositivo
+    // en ejecución con FileManager).
+    func testDeviceArtifactCarriesSimulatorDeleteUDID() throws {
+        let device = CleanerDevice(
+            udid: "UDID-DELETE", name: "iPhone Old", type: .iphone, osVersion: nil,
+            state: "booted", isAvailable: true, availabilityError: nil, sizeBytes: 100
+        )
+        let a = try XCTUnwrap(SimulatorCleanerToArtifact.artifacts(
+            devices: [device], runtimes: [], dataWithoutDevice: [], cacheBytes: nil
+        ).first)
+        XCTAssertEqual(a.simulatorDeleteUDID, "UDID-DELETE")
+        XCTAssertEqual(a.underlyingPaths, [SimulatorCleanerToArtifact.devicePath(udid: "UDID-DELETE")])
+    }
+
+    // JD-A-005: la caché conservaría FileManager (excepción explícita de la
+    // spec del limpiador), así que NO lleva UDID de borrado por simctl.
+    func testCacheArtifactDoesNotCarrySimulatorDeleteUDID() throws {
+        let artifacts = SimulatorCleanerToArtifact.artifacts(
+            devices: [], runtimes: [], dataWithoutDevice: [], cacheBytes: 10
+        )
+        let cache = try XCTUnwrap(artifacts.first)
+        XCTAssertNil(cache.simulatorDeleteUDID)
+    }
+
+    // JD-A-005: detección de rutas de datos de dispositivo en la raíz de
+    // CoreSimulator/Devices (hijas directas, sin ser la caché).
+    func testIsSimulatorDeviceDataPathDetection() {
+        let root = SimulatorCleanerToArtifact.simulatorDevicesRoot
+        XCTAssertTrue(SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(
+            root.appendingPathComponent("8E7F…-UDID")
+        ))
+        XCTAssertFalse(SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(root),
+                       "la propia raíz no es un dispositivo")
+        XCTAssertFalse(SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(
+            root.appendingPathComponent("DeviceTypes/phone")
+        ), "los subdirectorios estructurales no son dispositivos")
+        XCTAssertFalse(SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(
+            URL(fileURLWithPath: "/tmp/something/else")
+        ))
+        XCTAssertFalse(SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(
+            SimulatorCleanerToArtifact.cachePath()
+        ), "la caché no es una ruta de dispositivo")
+    }
+
+    // JD-B-004: la comparación "más reciente" es por plataforma también en el
+    // camino de artefactos: watchOS 11.2 (el más nuevo de watchOS) no aparece
+    // como runtime viejo aunque iOS 18.2 esté instalado.
+    func testNewestRuntimePerPlatformInArtifacts() throws {
+        let iosNew = CleanerRuntime(id: "com.apple.CoreSimulator.SimRuntime.iOS-18-2", name: "iOS 18.2", version: "18.2", isAvailable: true, sizeBytes: 400)
+        let watchOld = CleanerRuntime(id: "com.apple.CoreSimulator.SimRuntime.watchOS-10-1", name: "watchOS 10.1", version: "10.1", isAvailable: true, sizeBytes: 100)
+        let watchNew = CleanerRuntime(id: "com.apple.CoreSimulator.SimRuntime.watchOS-11-2", name: "watchOS 11.2", version: "11.2", isAvailable: true, sizeBytes: 200)
+        let artifacts = SimulatorCleanerToArtifact.artifacts(
+            devices: [], runtimes: [iosNew, watchOld, watchNew], dataWithoutDevice: [], cacheBytes: nil
+        )
+        let runtimes = artifacts.filter { $0.artifactType == "Simulator Runtime" }
+        XCTAssertEqual(runtimes.count, 1, "solo el watchOS viejo es artefacto")
+        XCTAssertEqual(runtimes.first?.simulatorArtifactSubtitle, "watchOS 10.1")
+    }
 }

@@ -39,6 +39,23 @@ struct CleanerDevice: Identifiable, Sendable {
     var isOrphan: Bool { !isAvailable }
 }
 
+/// Plataforma de un runtime de simulador. La regla "runtime viejo" de la spec
+/// ("no es el más reciente de su plataforma") se aplica DENTRO de la plataforma:
+/// el runtime más nuevo de watchOS no es "viejo" solo porque exista iOS 18.2.
+nonisolated enum SimulatorRuntimePlatform: String, Sendable, CaseIterable {
+    case ios, watchOS, tvOS, visionOS, unknown
+
+    /// Deriva la plataforma del identificador de runtime de `simctl`
+    /// (p. ej. `com.apple.CoreSimulator.SimRuntime.iOS-18-2` → `.ios`).
+    nonisolated static func derive(from identifier: String) -> SimulatorRuntimePlatform {
+        if identifier.contains("watchOS") { return .watchOS }
+        if identifier.contains("tvOS") { return .tvOS }
+        if identifier.contains("visionOS") { return .visionOS }
+        if identifier.contains(".iOS") { return .ios }
+        return .unknown
+    }
+}
+
 /// Runtime según la spec (entidad "Runtime").
 struct CleanerRuntime: Identifiable, Sendable {
     let id: String
@@ -46,6 +63,64 @@ struct CleanerRuntime: Identifiable, Sendable {
     let version: String?
     let isAvailable: Bool
     let sizeBytes: Int64?
+    /// Plataforma del runtime; se deriva del identificador. "Nuevo" se
+    /// determina solo contra runtimes de la misma plataforma.
+    let platform: SimulatorRuntimePlatform
+
+    nonisolated init(
+        id: String,
+        name: String,
+        version: String?,
+        isAvailable: Bool,
+        sizeBytes: Int64?,
+        platform: SimulatorRuntimePlatform? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.version = version
+        self.isAvailable = isAvailable
+        self.sizeBytes = sizeBytes
+        self.platform = platform ?? SimulatorRuntimePlatform.derive(from: id)
+    }
+}
+
+// MARK: - Version comparison (single source of truth)
+
+/// Comparación de versiones puras compartida por la agrupación del Limpiador
+/// (B) y el mapeo a artefactos (A): un runtime es "el más reciente" si ningún
+/// otro runtime de su misma PLATAFORMA tiene versión mayor (spec: "no es el
+/// más reciente de su plataforma").
+nonisolated enum SimulatorRuntimeVersion {
+    /// `true` si `runtime` es el más reciente entre los runtimes de su plataforma.
+    nonisolated static func isNewest(
+        runtime: CleanerRuntime,
+        among runtimes: [CleanerRuntime]
+    ) -> Bool {
+        let current = components(of: runtime.version)
+        return !runtimes.contains { other in
+            other.id != runtime.id
+                && other.platform == runtime.platform
+                && isNewer(other.version, current)
+        }
+    }
+
+    /// Componentes numéricos de una versión tipo "18.2".
+    private nonisolated static func components(of version: String?) -> [Int] {
+        guard let version else { return [] }
+        return version.split(separator: ".").compactMap { Int($0) }
+    }
+
+    /// `true` si la versión `a` es más nueva que los componentes `b`.
+    private nonisolated static func isNewer(_ a: String?, _ b: [Int]) -> Bool {
+        let aComponents = components(of: a)
+        guard !aComponents.isEmpty else { return false }
+        var index = 0
+        while index < aComponents.count && index < b.count {
+            if aComponents[index] != b[index] { return aComponents[index] > b[index] }
+            index += 1
+        }
+        return aComponents.count > b.count
+    }
 }
 
 // MARK: - Cleanup elements
@@ -54,6 +129,10 @@ enum CleanupElementKind: String {
     case device
     case runtime
     case cache
+    /// Carpeta de datos sin dispositivo en CoreSimulator/Devices. NO es un
+    /// UDID: debe distinguirse de `.device` para que nunca contamine las
+    /// selecciones de dispositivos (se borra su carpeta exacta, no `simctl delete`).
+    case data
 }
 
 enum CleanupRecommendation: String, Codable {
