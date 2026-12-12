@@ -420,6 +420,11 @@ section {
     font-weight: bold;
 }
 
+.cross {
+    color: var(--accent);
+    font-weight: bold;
+}
+
 /* CTA Section */
 .cta-section {
     background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%);
