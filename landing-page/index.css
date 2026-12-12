@@ -170,9 +170,8 @@ p {
     background: rgba(90, 200, 250, 0.1);
 }
 
+/* Size comes from the img width/height attributes; CSS only shapes it. */
 .btn-bmc img {
-    height: 60px;
-    width: auto;
     border-radius: 6px;
 }
 
@@ -418,11 +417,6 @@ section {
 
 .check {
     color: var(--success);
-    font-weight: bold;
-}
-
-.cross {
-    color: var(--accent);
     font-weight: bold;
 }
 
