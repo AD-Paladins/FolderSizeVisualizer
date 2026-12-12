@@ -10,6 +10,7 @@ import SwiftUI
 struct ArtifactContentView: View {
     @State private var viewModel = ArtifactScanViewModel()
     @Binding var isDeveloperModeEnabled: Bool
+    @State private var simulatorCleanerViewModel = SimulatorCleanerFlowViewModel()
     
     var body: some View {
         NavigationSplitView {
@@ -17,8 +18,13 @@ struct ArtifactContentView: View {
                 .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 320)
         } content: {
             if let selectedTool = viewModel.selectedTool {
-                ToolDetailView(viewModel: viewModel, tool: selectedTool)
-                    .navigationSplitViewColumnWidth(min: 450, ideal: 480, max: 620)
+                if selectedTool == .simulatorCleaner {
+                    SimulatorCleanerFlowView(viewModel: simulatorCleanerViewModel)
+                        .navigationSplitViewColumnWidth(min: 450, ideal: 480, max: 620)
+                } else {
+                    ToolDetailView(viewModel: viewModel, tool: selectedTool)
+                        .navigationSplitViewColumnWidth(min: 450, ideal: 480, max: 620)
+                }
             } else {
                 // View visible only if there are no tools to be shown
                 DashboardView(viewModel: viewModel)

@@ -373,6 +373,19 @@ enum DeveloperPaths {
     // Simulators
     static let simulators = URL(string: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime")!
     static let simulatorVolumes = URL(string: "/Library/Developer/CoreSimulator/Volumes")!
+    static let simulatorDevices = home
+        .appendingPathComponent("Library/Developer/CoreSimulator/Devices")
+    static let simulatorLogs = home
+        .appendingPathComponent("Library/Logs/CoreSimulator")
+    static let simulatorCache = home
+        .appendingPathComponent("Library/Developer/CoreSimulator/Caches")
+    static let simulatorDeviceTypes = URL(string: "/Library/Developer/CoreSimulator/Profiles/DeviceTypes")!
+    static let simulatorRuntimeAssets = URL(string: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime")!
+    static let simulatorXcodeDeviceSupport = home
+        .appendingPathComponent("Library/Developer/Xcode/iOS DeviceSupport")
+    static let simulatorXcodeDeviceLogs = home
+        .appendingPathComponent("Library/Developer/Xcode/iOS Device Logs")
+    static let simulatorDiskImages = URL(string: "/Library/Developer/DeveloperDiskImages")!
     
     // Android
     static let androidSDK = home

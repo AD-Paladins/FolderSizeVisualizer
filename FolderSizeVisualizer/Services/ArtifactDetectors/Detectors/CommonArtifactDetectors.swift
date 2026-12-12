@@ -159,14 +159,53 @@ actor HomebrewArtifactDetector: ArtifactDetector {
     func detect(progress: @Sendable @escaping (Double, String) async -> Void) async throws -> [DeveloperArtifact] {
         var artifacts: [DeveloperArtifact] = []
         
-        await progress(0.5, "Scanning Homebrew cache...")
+        await progress(0.4, "Scanning Homebrew cache...")
         if let cacheArtifact = await detectHomebrewCache() {
-            artifacts.append(cacheArtifact)
+            await progress(0.7, "Reading installed Homebrew packages...")
+            let dependencies = await fetchInstalledDependencies()
+            let artifact = dependencies.isEmpty
+                ? cacheArtifact
+                : await cacheArtifact.applying(homebrewDependencies: dependencies)
+            artifacts.append(artifact)
         }
         
         await progress(1.0, "Completed Homebrew scan")
         
         return artifacts
+    }
+
+    /// Resolves the path to the `brew` executable, or nil if Homebrew is not
+    /// installed in any of the standard locations.
+    nonisolated private func resolveBrewBinary() -> String? {
+        let candidates = [
+            "/opt/homebrew/bin/brew",
+            "/usr/local/bin/brew",
+            "/home/linuxbrew/.brew/brew",
+            "/home/linuxbrew/bin/brew",
+        ]
+        for path in candidates where FileManager.default.fileExists(atPath: path) {
+            return path
+        }
+        return nil
+    }
+
+    /// Runs `brew list --formula` and `brew list --cask`, parsing the output
+    /// into Homebrew dependencies. Returns an empty list if Homebrew cannot be
+    /// run, so a scan never fails just because a package list could not be read.
+    private func fetchInstalledDependencies() async -> [HomebrewDependency] {
+        guard let brewPath = resolveBrewBinary() else { return [] }
+
+        var dependencies: [HomebrewDependency] = []
+        for (flag, kind) in [("--formula", HomebrewDependency.Kind.formula), ("--cask", HomebrewDependency.Kind.cask)] {
+            let result = await fileHelper.runProcess(
+                launchPath: brewPath,
+                arguments: ["list", flag],
+                timeout: 20
+            )
+            guard let data = result?.output, let text = String(data: data, encoding: .utf8) else { continue }
+            dependencies.append(contentsOf: HomebrewDependency.parseBrewOutput(text, kind: kind))
+        }
+        return dependencies
     }
     
     func isToolInstalled() async -> Bool {
