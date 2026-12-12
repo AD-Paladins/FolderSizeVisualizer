@@ -18,17 +18,20 @@ private final class FakeDetector: ArtifactDetector {
     let delayNanoseconds: UInt64
     let subProgressSteps: [Double]
     let failsWithError: Bool
+    let artifacts: [DeveloperArtifact]
 
     nonisolated init(tool: DeveloperTool,
          installed: Bool = true,
          delayNanoseconds: UInt64 = 0,
          subProgressSteps: [Double] = [1.0],
-         failsWithError: Bool = false) {
+         failsWithError: Bool = false,
+         artifacts: [DeveloperArtifact] = []) {
         self.tool = tool
         self.installed = installed
         self.delayNanoseconds = delayNanoseconds
         self.subProgressSteps = subProgressSteps
         self.failsWithError = failsWithError
+        self.artifacts = artifacts
     }
 
     func detect(progress: @Sendable @escaping (Double, String) async -> Void) async throws -> [DeveloperArtifact] {
@@ -42,7 +45,7 @@ private final class FakeDetector: ArtifactDetector {
             try Task.checkCancellation()
             await progress(step, "fake step")
         }
-        return []
+        return artifacts
     }
 
     func isToolInstalled() async -> Bool { installed }
@@ -120,6 +123,34 @@ final class ArtifactScanServiceTests: XCTestCase {
 
         let cached = await service.getCachedResult()
         XCTAssertNil(cached, "cancelled scan must not cache a partial result")
+    }
+
+    // JD-20-006: equal-size summaries keep a deterministic order (size desc,
+    // then tool rawValue asc), independent of task-completion order.
+    func testEqualSizeSummariesKeepDeterministicOrder() async throws {
+        func fakeArtifact(for tool: DeveloperTool) -> DeveloperArtifact {
+            DeveloperArtifact(
+                toolName: tool,
+                artifactType: "fake",
+                sizeBytes: 0,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "none",
+                explanationText: "fake",
+                underlyingPaths: []
+            )
+        }
+
+        let docker = FakeDetector(tool: .docker, artifacts: [fakeArtifact(for: .docker)])
+        let xcode = FakeDetector(tool: .xcode, artifacts: [fakeArtifact(for: .xcode)])
+        let service = ArtifactScanService(detectors: [xcode, docker])
+        let recorder = ProgressRecorder()
+
+        let result = try await service.scanAll(progress: handler(recorder))
+
+        XCTAssertEqual(result.toolSummaries.map(\.tool),
+                       [.docker, .simulatorCleaner, .xcode],
+                       "equal-size summaries must sort deterministically by tool rawValue")
     }
 
     // JD-20-002: a failing detector must not take the whole scan down.

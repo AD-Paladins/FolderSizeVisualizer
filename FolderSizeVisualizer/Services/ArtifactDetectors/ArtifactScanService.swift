@@ -260,8 +260,15 @@ actor ArtifactScanService {
         let totalSize = allToolSummaries.reduce(0) { $0 + $1.totalSize }
         let totalSafeToDelete = allToolSummaries.reduce(0) { $0 + $1.safeToDeleteSize }
         
+        // Deterministic order: size descending, ties broken by tool rawValue so
+        // task-completion order can never leak into the UI list.
         let result = ScanResult(
-            toolSummaries: allToolSummaries.sorted { $0.totalSize > $1.totalSize },
+            toolSummaries: allToolSummaries.sorted {
+                if $0.totalSize != $1.totalSize {
+                    return $0.totalSize > $1.totalSize
+                }
+                return $0.tool.rawValue < $1.tool.rawValue
+            },
             totalSize: totalSize,
             totalSafeToDelete: totalSafeToDelete,
             scanDate: Date()

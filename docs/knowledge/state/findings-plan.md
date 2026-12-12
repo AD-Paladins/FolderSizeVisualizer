@@ -10,7 +10,7 @@
 - App macOS 15+ / Swift 6 / SwiftUI 5, MVVM + actores. Analiza disco por **herramientas de desarrollo** (Xcode, Simuladores, Docker, Node, Python/Venv, Rust, LLMs locales).
 - ~5,700 líneas en `FolderSizeVisualizer/` + tests unitarios y UI.
 - PR #19 (merged): `FileSystemHelperRunProcessTests` — coverage del timeout/termination.
-- PR #20 (merged): `scanAll()` corre detectores en paralelo con `withTaskGroup`.
+- PR #20 (open, en review): `scanAll()` corre detectores en paralelo con `withTaskGroup`.
 - C2 resuelto: dual-mode es intencional, no cambiar nada.
 - Pipeline externo `~/Developer/ios/codegraph/` (tree-sitter → Neo4j → GraphRAG), skill `codegraph-first`.
 
@@ -23,7 +23,7 @@
 | # | Área | Finding |
 |---|---|---|
 | C1 | `FileSystemHelper.runProcess` | Timeout 15s con escalada terminate→kill. **Resuelto por PR #19** (coverage agregado). Verificar que el timeout se aplique a todos los detectores y no cause falsos "tool not found". Ver `tools/codegraph-diagnostics.md`. |
-| C2 | `ScanViewModel` / `ContentView.swift` | **Arquatura dual-mode** (RESUELTO 2026-09-06): `ContentView.swift` + `ScanViewModel` (normal) y `ArtifactContentView` + `ArtifactScanViewModel` (developer) son dos stacks paralelos, ambos activos vía toggle `isDeveloperMode`. **No es código muerto.** Decisión del usuario: *ambos modos son intencionales, no cambiar nada.* |
+| C2 | `ScanViewModel` / `ContentView.swift` | **Arquitectura dual-mode** (RESUELTO 2026-09-06): `ContentView.swift` + `ScanViewModel` (normal) y `ArtifactContentView` + `ArtifactScanViewModel` (developer) son dos stacks paralelos, ambos activos vía toggle `isDeveloperMode`. **No es código muerto.** Decisión del usuario: *ambos modos son intencionales, no cambiar nada.* |
 | C3 | `runProcess` con `skip-hidden-files` toggle | El fix `96d945b` respeta el toggle. **Resuelto por PR #19.** Verificar que los detectores no escanean ocultos cuando está desactivado (consumo de tiempo en macOS). |
 
 ### 🟠 Altos (calidad / consistencia)
@@ -125,7 +125,7 @@ Rama creada por error. Idea: exportar el scan a PDF con `ImageRenderer`/`PDFPage
 
 ## Estado
 
-- [x] C1/C2/C3 verificados/resueltos
+- [ ] C1/C3: verificación final pendiente (ver los "Verificar que..." abiertos en la tabla); C2 resuelto
 - [x] T2: Reporte de dependencias Homebrew — implementado ✅
 - [ ] T1: Benchmark de velocidad
 - [ ] Docs actualizados (A1–A4)
