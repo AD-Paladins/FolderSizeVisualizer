@@ -117,6 +117,7 @@ struct ToolDetailView: View {
                         if isAnalyzingWithAI {
                             HStack {
                                 ProgressView()
+                                .accessibilityHidden(true)
                                 Text("Analyzing…")
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -169,6 +170,7 @@ struct ToolDetailView: View {
                     .padding(.horizontal)
                     
                     Divider()
+                    .accessibilityHidden(true)
                     
                     // Artifacts list
                     artifactsList(artifacts: summary.artifacts)
@@ -323,6 +325,7 @@ struct ArtifactCard: View {
             }
             
             Divider()
+            .accessibilityHidden(true)
             
             // Actions
             HStack(spacing: 12) {
@@ -417,6 +420,7 @@ struct DocumentationLinkRow: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
+            .accessibilityElement(children: .combine)
             .padding(8)
             .background(Color(NSColor.controlBackgroundColor))
             .cornerRadius(6)

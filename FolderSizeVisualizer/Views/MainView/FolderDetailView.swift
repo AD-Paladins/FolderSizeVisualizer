@@ -39,6 +39,7 @@ struct FolderDetailView: View {
                     }
                     
                     Divider()
+                    .accessibilityHidden(true)
                 }
                 
                 // Size Overview - Consolidated with Statistics
@@ -81,6 +82,7 @@ struct FolderDetailView: View {
                         }
 
                         Divider()
+                        .accessibilityHidden(true)
 
                         // Additional stats in a compact grid
                         LazyVGrid(columns: [
@@ -115,6 +117,7 @@ struct FolderDetailView: View {
                                 Image(systemName: "arrow.up.forward.square")
                                     .foregroundStyle(.secondary)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                         .buttonStyle(.plain)
                         .padding(8)
@@ -130,6 +133,8 @@ struct FolderDetailView: View {
                                 Image(systemName: "doc.on.clipboard")
                                     .foregroundStyle(.secondary)
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityHint("Copies the folder path to the clipboard")
                         }
                         .buttonStyle(.plain)
                         .padding(8)
@@ -202,6 +207,7 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon)
+                .accessibilityHidden(true)
                     .foregroundStyle(color.gradient)
                     .font(.title3)
                 Spacer()
@@ -215,6 +221,7 @@ struct StatCard: View {
                 .font(.headline)
                 .fontWeight(.semibold)
         }
+        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
@@ -234,6 +241,7 @@ struct InfoRow: View {
                 .font(.body)
                 .textSelection(.enabled)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

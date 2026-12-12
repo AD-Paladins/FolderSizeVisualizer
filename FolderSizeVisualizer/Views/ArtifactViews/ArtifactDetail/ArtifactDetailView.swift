@@ -43,6 +43,7 @@ struct ArtifactDetailView: View {
 
                         HStack(spacing: 6) {
                             Image(systemName: artifact.riskLevel.systemImage)
+                            .accessibilityHidden(true)
                             Text(artifact.riskLevel.displayName)
                                 .bold()
                         }
@@ -56,6 +57,7 @@ struct ArtifactDetailView: View {
                 .padding()
 
                 Divider()
+                .accessibilityHidden(true)
 
                 // Details
                 VStack(alignment: .leading, spacing: 20) {
@@ -81,6 +83,7 @@ struct ArtifactDetailView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .controlSize(.small)
+                                    .accessibilityHint("Copies the list to the clipboard")
                                 }
 
                                 if packages.count <= 15 {
@@ -177,11 +180,13 @@ struct ArtifactDetailView: View {
                                     if let exists = backupExists {
                                         if exists {
                                             Image(systemName: "checkmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.green)
                                             Text("Backup saved")
                                                 .foregroundStyle(.secondary)
                                         } else {
                                             Image(systemName: "xmark.circle.fill")
+                                            .accessibilityHidden(true)
                                                 .foregroundStyle(.orange)
                                             Text("No backup — deletion requires one")
                                                 .foregroundStyle(.secondary)
@@ -189,6 +194,7 @@ struct ArtifactDetailView: View {
                                     } else {
                                         ProgressView()
                                             .controlSize(.small)
+                                            .accessibilityHidden(true)
                                         Text("Checking backup...")
                                             .foregroundStyle(.secondary)
                                     }
@@ -210,6 +216,7 @@ struct ArtifactDetailView: View {
                                             NSWorkspace.shared.selectFile(backupURL(for: venvPath).path, inFileViewerRootedAtPath: "")
                                         } label: {
                                             Image(systemName: "arrow.right.circle")
+                                            .accessibilityLabel("Reveal in Finder")
                                         }
                                         .buttonStyle(.bordered)
                                     }
@@ -261,6 +268,7 @@ struct ArtifactDetailView: View {
                     DetailSection(title: "Safety Status", icon: "shield") {
                         HStack {
                             Image(systemName: artifact.safeToDelete ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .accessibilityHidden(true)
                                 .foregroundStyle(artifact.safeToDelete ? .green : .red)
 
                             Text(artifact.safeToDelete ? "Safe to delete" : "Requires manual review")
@@ -287,6 +295,7 @@ struct ArtifactDetailView: View {
                                     } label: {
                                         Image(systemName: "arrow.right.circle")
                                             .font(.caption)
+                                            .accessibilityLabel("Reveal in Finder")
                                     }
                                     .buttonStyle(.borderless)
                                 }

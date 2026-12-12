@@ -132,6 +132,7 @@ struct ToolCard: View {
             .padding(.vertical, 8)
             
             Divider()
+            .accessibilityHidden(true)
             
             // Actions
             HStack(spacing: 12) {
