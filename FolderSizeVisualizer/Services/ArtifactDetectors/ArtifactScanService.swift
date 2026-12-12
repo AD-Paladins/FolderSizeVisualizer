@@ -7,6 +7,18 @@
 
 import Foundation
 
+/// Lock-guarded monotonic progress emitter shared by concurrent detector tasks.
+/// Emmissions never decrease, so the UI progress bar cannot jump backwards
+/// when detectors finish out of order.
+private actor MonotonicProgress {
+    private var last: Double = 0
+
+    func emit(_ value: Double) -> Double {
+        last = max(last, value)
+        return last
+    }
+}
+
 actor ArtifactScanService {
     
     struct PathConfig: Sendable {
@@ -58,6 +70,11 @@ actor ArtifactScanService {
     // MARK: - Properties
     
     private var detectors: [ArtifactDetector] = []
+
+    // Test seam: injected detectors bypass ensureDetectorsInitialized.
+    init(detectors: [ArtifactDetector]? = nil) {
+        self.detectors = detectors ?? []
+    }
     
     private var pathConfig = PathConfig()
 
@@ -167,41 +184,40 @@ actor ArtifactScanService {
         var allToolSummaries: [ToolArtifactSummary] = []
         
         let totalDetectors = detectors.count
+        let progressCounter = MonotonicProgress()
         
-        // Progress is reported as detectors finish (completion order). Each detector's
-        // own sub-progress callback drives the intra-detector detail; this counter
-        // interpolates linearly between finished detectors.
+        // Each detector owns a fixed slice of the [0, 1] range by index. The
+        // shared counter keeps the global bar monotonic, and skipped detectors
+        // complete their slice immediately so the bar cannot stall on them.
         await progress(0.0, "Scanning developer tools...")
         
         do {
-            try await withTaskGroup(of: ToolArtifactSummary?.self) { group in
+            try await withThrowingTaskGroup(of: ToolArtifactSummary?.self) { group in
                 for (index, detector) in detectors.enumerated() {
                     let tool = detector.tool
                     let toolName = await tool.displayName
-
-                    // Check if tool is installed
-                    let isInstalled = await detector.isToolInstalled()
-
-                    print("🔍 Checking \(toolName): \(isInstalled ? "✅ installed" : "⏭️  not installed")")
-
-                    guard isInstalled else {
-                        // Skip if not installed
-                        group.addTask { return nil }
-                        continue
-                    }
-
-                    // Each detector owns a fixed slice of the [0, 1] progress range, so the
-                    // global bar stays bounded and sweeps left-to-right as detectors finish.
                     let sliceStart = Double(index) / Double(totalDetectors)
                     let sliceWidth = 1.0 / Double(totalDetectors)
 
-                    // Run the detector inside its own task so detection overlaps.
+                    // Run the install check and detection inside the task so even
+                    // subprocess-backed checks overlap across tools.
                     group.addTask {
                         do {
                             try Task.checkCancellation()
+
+                            let isInstalled = await detector.isToolInstalled()
+
+                            print("🔍 Checking \(toolName): \(isInstalled ? "✅ installed" : "⏭️  not installed")")
+
+                            guard isInstalled else {
+                                let emitted = await progressCounter.emit(sliceStart + sliceWidth)
+                                await progress(emitted, "Skipping \(toolName) (not installed)")
+                                return nil
+                            }
+
                             let artifacts = try await detector.detect { subProgress, subMessage in
-                                let value = sliceStart + subProgress * sliceWidth
-                                await progress(value, "\(toolName): \(subMessage)")
+                                let emitted = await progressCounter.emit(sliceStart + subProgress * sliceWidth)
+                                await progress(emitted, "\(toolName): \(subMessage)")
                             }
 
                             if !artifacts.isEmpty {
@@ -211,6 +227,10 @@ actor ArtifactScanService {
                                 print("  ⚠️  No artifacts found for \(toolName)")
                                 return nil
                             }
+                        } catch let cancellation as CancellationError {
+                            // Propagate cancellation so the group aborts instead of
+                            // committing a partial scan as a success.
+                            throw cancellation
                         } catch {
                             // Log error but continue with other detectors
                             print("  ❌ Error scanning \(toolName): \(error)")
@@ -219,7 +239,7 @@ actor ArtifactScanService {
                     }
                 }
 
-                for await summary in group {
+                for try await summary in group {
                     if let summary {
                         allToolSummaries.append(summary)
                         print("  ✅ Completed \(await summary.tool.displayName)")
