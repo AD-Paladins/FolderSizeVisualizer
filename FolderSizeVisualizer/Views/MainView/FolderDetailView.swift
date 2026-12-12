@@ -243,7 +243,6 @@ struct InfoRow: View {
                 .font(.body)
                 .textSelection(.enabled)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

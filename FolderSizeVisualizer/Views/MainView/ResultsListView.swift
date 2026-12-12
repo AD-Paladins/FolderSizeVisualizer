@@ -79,13 +79,13 @@ struct ResultsListView: View {
                         rowColor(for: folder.id)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint("Selects this folder; double-click to scan")
                     .onHover { isHovering in
                         hoveredID = isHovering ? folder.id : nil
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Selects this folder; double-click to scan")
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
                 .simultaneousGesture(TapGesture(count: 2).onEnded {
