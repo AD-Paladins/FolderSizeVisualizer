@@ -116,6 +116,7 @@ struct FolderDetailView: View {
                                 Spacer()
                                 Image(systemName: "arrow.up.forward.square")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -132,6 +133,7 @@ struct FolderDetailView: View {
                                 Spacer()
                                 Image(systemName: "doc.on.clipboard")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityHint("Copies the folder path to the clipboard")

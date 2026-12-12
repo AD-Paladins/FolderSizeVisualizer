@@ -117,7 +117,6 @@ struct ToolDetailView: View {
                         if isAnalyzingWithAI {
                             HStack {
                                 ProgressView()
-                                .accessibilityHidden(true)
                                 Text("Analyzing…")
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -388,12 +387,14 @@ struct DocumentationLinkRow: View {
             HStack {
                 Image(systemName: "safari.fill")
                     .foregroundColor(.blue)
+                    .accessibilityHidden(true)
                 Text(link.title)
                     .fontWeight(.medium)
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)
             .padding(8)

@@ -118,6 +118,10 @@ struct ArtifactSidebarView: View {
                             .onTapGesture {
                                 viewModel.selectTool(summary.tool)
                             }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction {
+                                viewModel.selectTool(summary.tool)
+                            }
                         }
                     }
                 }

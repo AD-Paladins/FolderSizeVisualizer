@@ -80,7 +80,7 @@ struct ResultsListView: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .accessibilityElement(children: .combine)
-                    .accessibilityHint("Double-tap to scan this folder")
+                    .accessibilityHint("Selects this folder; double-click to scan")
                     .onHover { isHovering in
                         hoveredID = isHovering ? folder.id : nil
                     }

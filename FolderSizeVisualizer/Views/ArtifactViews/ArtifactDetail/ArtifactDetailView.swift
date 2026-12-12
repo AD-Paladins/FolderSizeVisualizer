@@ -141,7 +141,6 @@ struct ArtifactDetailView: View {
                                     } else {
                                         ProgressView()
                                             .controlSize(.small)
-                                            .accessibilityHidden(true)
                                         Text("Checking backup...")
                                             .foregroundStyle(.secondary)
                                     }
