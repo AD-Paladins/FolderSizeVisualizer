@@ -175,51 +175,54 @@ actor ArtifactScanService {
         
         do {
             try await withTaskGroup(of: ToolArtifactSummary?.self) { group in
-                for detector in detectors {
+                for (index, detector) in detectors.enumerated() {
                     let tool = detector.tool
                     let toolName = await tool.displayName
-                    
+
                     // Check if tool is installed
                     let isInstalled = await detector.isToolInstalled()
-                    
+
                     print("🔍 Checking \(toolName): \(isInstalled ? "✅ installed" : "⏭️  not installed")")
-                    
+
                     guard isInstalled else {
                         // Skip if not installed
                         group.addTask { return nil }
                         continue
                     }
-                    
-                    do {
-                        // Run detector concurrently with sub-progress.
-                        let artifacts = try await detector.detect { subProgress, subMessage in
-                            await progress(subProgress, "\(toolName): \(subMessage)")
+
+                    // Each detector owns a fixed slice of the [0, 1] progress range, so the
+                    // global bar stays bounded and sweeps left-to-right as detectors finish.
+                    let sliceStart = Double(index) / Double(totalDetectors)
+                    let sliceWidth = 1.0 / Double(totalDetectors)
+
+                    // Run the detector inside its own task so detection overlaps.
+                    group.addTask {
+                        do {
+                            try Task.checkCancellation()
+                            let artifacts = try await detector.detect { subProgress, subMessage in
+                                let value = sliceStart + subProgress * sliceWidth
+                                await progress(value, "\(toolName): \(subMessage)")
+                            }
+
+                            if !artifacts.isEmpty {
+                                print("  ✅ Found \(artifacts.count) artifacts for \(toolName)")
+                                return await ToolArtifactSummary(tool: tool, artifacts: artifacts)
+                            } else {
+                                print("  ⚠️  No artifacts found for \(toolName)")
+                                return nil
+                            }
+                        } catch {
+                            // Log error but continue with other detectors
+                            print("  ❌ Error scanning \(toolName): \(error)")
+                            return nil
                         }
-                        
-                        if !artifacts.isEmpty {
-                            print("  ✅ Found \(artifacts.count) artifacts for \(toolName)")
-                            let summary = await ToolArtifactSummary(tool: tool, artifacts: artifacts)
-                            group.addTask { return summary }
-                        } else {
-                            print("  ⚠️  No artifacts found for \(toolName)")
-                            group.addTask { return nil }
-                        }
-                    } catch {
-                        // Log error but continue with other detectors
-                        print("  ❌ Error scanning \(toolName): \(error)")
-                        group.addTask { return nil }
                     }
                 }
-                
-                var finished = 0
+
                 for await summary in group {
-                    finished += 1
-                    let value = Double(finished) / Double(totalDetectors)
                     if let summary {
                         allToolSummaries.append(summary)
-                        await progress(value, "Scanned \(summary.tool.displayName)")
-                    } else {
-                        await progress(value, "Skipped tool")
+                        print("  ✅ Completed \(await summary.tool.displayName)")
                     }
                 }
             }
