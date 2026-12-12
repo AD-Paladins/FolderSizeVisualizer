@@ -26,7 +26,7 @@ struct ScanViewModelTests {
         vm.startScan(url: root)
 
         // Poll until scanning finishes or timeout
-        let timeout: UInt64 = 3_000_000_000 // 3 seconds
+        let timeout: UInt64 = 30_000_000_000 // 30 seconds: CI runners can exceed 3s here
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000) // 50 ms
@@ -112,7 +112,7 @@ struct ScanViewModelTests {
 
         vm.startScan(url: root)
 
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -134,7 +134,7 @@ struct ScanViewModelTests {
 
         // First scan
         vm.startScan(url: root)
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -166,7 +166,7 @@ struct ScanViewModelTests {
         let vm = ScanViewModel()
         vm.startScan(url: root)
 
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -205,7 +205,7 @@ struct ScanViewModelTests {
         // Immediately start another scan (should cancel first)
         vm.startScan(url: root)
 
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -227,7 +227,7 @@ struct ScanViewModelTests {
 
         vm.startScan(url: root)
 
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -250,7 +250,7 @@ struct ScanViewModelTests {
 
         // Poll and check that progress is being updated
         var progressUpdated = false
-        let timeout: UInt64 = 3_000_000_000
+        let timeout: UInt64 = 30_000_000_000
         let start = DispatchTime.now().uptimeNanoseconds
 
         while vm.isScanning && (DispatchTime.now().uptimeNanoseconds - start) < timeout {

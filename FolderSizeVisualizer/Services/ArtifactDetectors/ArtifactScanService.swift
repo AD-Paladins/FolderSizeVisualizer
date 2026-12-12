@@ -15,6 +15,19 @@ actor ArtifactScanService {
         var archives: URL = URL(fileURLWithPath: "~/Library/Developer/Xcode/Archives").standardizedFileURL
         var simulatorRuntimesRoot: URL = URL(fileURLWithPath: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime").standardizedFileURL
         var assetsRoot: URL = URL(fileURLWithPath: "/System/Library/AssetsV2").standardizedFileURL
+        var simulatorDevices: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/CoreSimulator/Devices")
+        var simulatorLogs: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Logs/CoreSimulator")
+        var simulatorCache: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/CoreSimulator/Caches")
+        var simulatorDeviceTypes: URL = URL(fileURLWithPath: "/Library/Developer/CoreSimulator/Profiles/DeviceTypes")
+        var simulatorRuntimeAssets: URL = URL(fileURLWithPath: "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime")
+        var simulatorXcodeDeviceSupport: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/Xcode/iOS DeviceSupport")
+        var simulatorXcodeDeviceLogs: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Developer/Xcode/iOS Device Logs")
+        var simulatorDiskImages: URL = URL(fileURLWithPath: "/Library/Developer/DeveloperDiskImages")
 
         // Per-tool override roots (if user wants custom locations)
         var overrides: [String: URL] = [:]
@@ -50,7 +63,7 @@ actor ArtifactScanService {
 
     // MARK: - Path Overrides API
 
-    enum ToolPathKey: String { case xcodeDerivedData, xcodeArchives, simulatorRuntimes, assetsRoot, android, node, docker, homebrew, python, rust }
+    enum ToolPathKey: String { case xcodeDerivedData, xcodeArchives, simulatorRuntimes, assetsRoot, android, node, docker, homebrew, python, rust, simulatorDevices, simulatorLogs, simulatorCache, simulatorDeviceTypes, simulatorRuntimeAssets, simulatorXcodeDeviceSupport, simulatorXcodeDeviceLogs, simulatorDiskImages }
 
     func setOverride(_ url: URL, for key: ToolPathKey) {
         pathConfig.overrides[key.rawValue] = url
@@ -72,6 +85,22 @@ actor ArtifactScanService {
             return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorRuntimesRoot)
         case .assetsRoot:
             return pathConfig.url(for: key.rawValue, default: pathConfig.assetsRoot)
+        case .simulatorDevices:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDevices)
+        case .simulatorLogs:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorLogs)
+        case .simulatorCache:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorCache)
+        case .simulatorDeviceTypes:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDeviceTypes)
+        case .simulatorRuntimeAssets:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorRuntimeAssets)
+        case .simulatorXcodeDeviceSupport:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorXcodeDeviceSupport)
+        case .simulatorXcodeDeviceLogs:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorXcodeDeviceLogs)
+        case .simulatorDiskImages:
+            return pathConfig.url(for: key.rawValue, default: pathConfig.simulatorDiskImages)
         case .android, .node, .docker, .homebrew, .python, .rust:
             // For non-Xcode tools, provide the override only; callers decide sensible defaults
             return pathConfig.url(for: key.rawValue, default: FileManager.default.homeDirectoryForCurrentUser)
@@ -179,6 +208,11 @@ actor ArtifactScanService {
             }
         }
         
+        // El módulo "Limpiador de simuladores" entra a la lista de objetos
+        // como los demás herramientas (sin artefactos propios).
+        let cleanerSummary = await ToolArtifactSummary(tool: .simulatorCleaner, artifacts: [])
+        allToolSummaries.append(cleanerSummary)
+
         // Calculate totals
         let totalSize = allToolSummaries.reduce(0) { $0 + $1.totalSize }
         let totalSafeToDelete = allToolSummaries.reduce(0) { $0 + $1.safeToDeleteSize }
@@ -238,23 +272,64 @@ actor ArtifactScanService {
     /// Delete an artifact safely
     /// - Parameter artifact: The artifact to delete
     /// - Returns: Success status and optional error message
+    ///
+    /// Simulator device data (`CoreSimulator/Devices/<UDID>`) is NEVER removed
+    /// with FileManager: it goes through `xcrun simctl delete <UDID>` (repo
+    /// rule: simulator deletion only via simctl; the cleaner spec's only
+    /// FileManager exception is the caches folder). This also covers a booted
+    /// simulator, whose data folder must not be pulled out from under a running
+    /// device.
     func deleteArtifact(_ artifact: DeveloperArtifact) async -> (success: Bool, error: String?) {
         guard artifact.safeToDelete else {
             return (false, "Artifact is marked as unsafe to delete")
         }
-        
+
+        var failures: [String] = []
+
+        // Simulator device: route through simctl instead of FileManager.
+        if let udid = simulatorDeleteUDID(for: artifact) {
+            guard let result = await fileHelper.runProcess(
+                launchPath: "/usr/bin/xcrun",
+                arguments: ["simctl", "delete", udid]
+            ), result.exitCode == 0 else {
+                return (false, "Could not delete simulator device \(udid) with xcrun simctl delete")
+            }
+            clearCache()
+            return (true, nil)
+        }
+
         do {
             for path in artifact.underlyingPaths {
-                try await fileHelper.delete(at: path)
+                do {
+                    try await fileHelper.delete(at: path)
+                } catch {
+                    failures.append("\(path.lastPathComponent): \(error.localizedDescription)")
+                }
             }
-            
-            // Invalidate cache
-            clearCache()
-            
-            return (true, nil)
-        } catch {
-            return (false, "Failed to delete: \(error.localizedDescription)")
         }
+
+        // Invalidate cache
+        clearCache()
+
+        if !failures.isEmpty {
+            return (false, "Failed to delete: " + failures.joined(separator: "; "))
+        }
+        return (true, nil)
+    }
+
+    /// UDID of the simulator device behind this artifact, if any.
+    /// Prefers the explicit marker set by the cleaner mapping; falls back to
+    /// detecting a device data folder under CoreSimulator/Devices/<UDID>.
+    nonisolated private func simulatorDeleteUDID(for artifact: DeveloperArtifact) -> String? {
+        if let udid = artifact.simulatorDeleteUDID, !udid.isEmpty {
+            return udid
+        }
+        guard let path = artifact.underlyingPaths.first,
+              SimulatorCleanerToArtifact.isSimulatorDeviceDataPath(path) else {
+            return nil
+        }
+        let leaf = path.lastPathComponent
+        return leaf.isEmpty ? nil : leaf
     }
     
     /// Delete multiple artifacts

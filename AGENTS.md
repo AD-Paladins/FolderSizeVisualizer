@@ -22,6 +22,7 @@ This is the repository knowledge graph. It maps every document, spec, standard, 
 | Writing code | `docs/knowledge/agents/implementer.md` |
 | SwiftUI ↔ UIKit work | `docs/knowledge/agents/bridge-specialist.md` |
 | Code review | `docs/knowledge/agents/reviewer.md` |
+| PR Judgment Day (blind dual review) | `.claude/skills/pr-judgment-day/SKILL.md` |
 | Writing tests | `docs/knowledge/agents/tester.md` |
 | Debugging | `docs/knowledge/agents/debugger.md` |
 | Architecture decision | `docs/knowledge/agents/architect.md` |
