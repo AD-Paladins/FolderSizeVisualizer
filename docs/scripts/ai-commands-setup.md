@@ -26,7 +26,7 @@ chmod +x install-ai-commands.sh
 ## What it installs
 
 | Command | Tool | Location |
-|---|---|---|
+| --- | --- | --- |
 | `/sdd-new` | OpenCode | `.opencode/commands/sdd-new.md` |
 | `/sdd-new` | Claude Code | `.claude/skills/sdd-new/SKILL.md` |
 

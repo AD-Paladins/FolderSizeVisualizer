@@ -10,7 +10,7 @@ Desglose del trabajo. Cada tarea es una unidad conmutable. Test-first por defect
 - **T6** — todas — **Construir y verificar**. `xcodebuild` + suite; 0 fallos.
 - **T7** — `S15` — **Docs y commit**. Actualizar `docs/knowledge/index.md`; commit aparte en la rama `wip/simulator-scanning-alternate`. B queda intacto (S15).
 
-### Extensión post-fusión (S16-S19)
+## Extensión post-fusión (S16-S19)
 
 - **T8** — `S16-S18` — **Conservación por tipo de dispositivo**. Regla compartida
   `SimulatorCleanerSelection.keptDevices`/`keptDeviceUDIDs`; botón y pantalla de conservación con

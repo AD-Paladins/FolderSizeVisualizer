@@ -29,5 +29,5 @@ What tradeoffs or implications does this decision have?
 ## Index
 
 | # | Title | Date | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | — | No ADRs yet | — | — |

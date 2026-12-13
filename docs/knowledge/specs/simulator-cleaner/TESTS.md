@@ -23,7 +23,7 @@
 
 ## Unit Tests
 
-```
+```text
 SimulatorCleanerModelTests
 ├── test_cleanupElement_reasonAndRecommendation_mapping()
 ├── test_cleanupPlan_totalBytesToRelease_sumsSelectedElements()
@@ -47,7 +47,7 @@ SimulatorCleanerDecodingTests
 
 ## Integration Tests
 
-```
+```text
 SimulatorCleanerServiceTests
 ├── test_execute_simulateDoesNotDelete_freedIsRealDifference()
 ├── test_execute_cancellationStopsAtElementBoundary()

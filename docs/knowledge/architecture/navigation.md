@@ -29,7 +29,7 @@ NavigationSplitView {
 ### Column Widths
 
 | Column | Width |
-|---|---|
+| --- | --- |
 | Sidebar | 250–320pt |
 | Content | 450–620pt |
 | Detail | 450–620pt |

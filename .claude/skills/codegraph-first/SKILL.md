@@ -47,7 +47,14 @@ Load when working in the FolderSizeVisualizer repo and about to search WHERE a s
    d.close()
    EOF
    ```
-3. If Bolt refuses connection, start Neo4j per `docs/knowledge/tools/codegraph-setup.md`; do not fall back to grep silently.
+3. If Bolt refuses connection, start Neo4j with:
+
+   ```bash
+   export JAVA_HOME=~/Developer/ios/codegraph/tools/jdk
+   ~/Developer/ios/codegraph/tools/neo4j-community-5.26.29/bin/neo4j start
+   ```
+
+   Do not fall back to grep silently.
 4. Refresh after Swift edits (extract → load → summaries):
    `extract.py && load.py && summaries/build_summaries.py && summaries/load_summaries.py` (all with the venv python above).
 
@@ -57,5 +64,4 @@ Report every hit as `kind + file:line` exactly as returned by the graph. State w
 
 ## References
 
-- `docs/knowledge/tools/codegraph-setup.md` — setup, day-to-day commands, glossary, extractor internals.
 - `docs/knowledge/state/handoff-2026-08-25.md` — current pipeline status and next steps.

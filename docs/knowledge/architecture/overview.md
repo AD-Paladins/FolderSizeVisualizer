@@ -3,7 +3,7 @@
 ## Stack
 
 | Layer | Technology |
-|---|---|
+| --- | --- |
 | UI | SwiftUI 5 (macOS 15+) |
 | State | `@Observable` macro + `@MainActor` |
 | Concurrency | Swift actors for service layer |
@@ -15,6 +15,7 @@
 ## No UIKit
 
 This is a **pure SwiftUI macOS application**. UIKit is not used. AppKit is used only for:
+
 - `NSAlert`, `NSOpenPanel`, `NSWorkspace` (file system dialogs)
 - `NSPasteboard` (copy to clipboard)
 - `NSCursor`, `NSColor` (UI details)
@@ -24,7 +25,7 @@ All AppKit usage is gated behind `#if canImport(AppKit)`.
 
 ## Pattern: MVVM + Actor Services
 
-```
+```text
 User Action
   -> ArtifactScanViewModel (@Observable @MainActor)
     -> ArtifactScanService (actor, orchestrator)
@@ -42,7 +43,7 @@ User Action
 The app has legacy (folder-based) and current (tool/artifact-based) systems, switchable via `isDeveloperMode` toggle:
 
 | | Legacy | Current |
-|---|---|---|
+| --- | --- | --- |
 | ViewModel | `ScanViewModel` | `ArtifactScanViewModel` |
 | Model | `FolderEntry` | `DeveloperArtifact` |
 | Service | `FolderScanner` | `ArtifactScanService` |
@@ -51,7 +52,7 @@ The app has legacy (folder-based) and current (tool/artifact-based) systems, swi
 
 ## NavigationSplitView 3-Column Layout
 
-```
+```text
 Sidebar (tool list)
   |-> Content (dashboard OR tool detail + artifact list)
       |-> Detail (artifact detail)

@@ -36,7 +36,7 @@ Swift 6.0. The codebase uses Swift 6 features and enforces strict concurrency ch
 ## Naming
 
 | Construct | Convention | Example |
-|---|---|---|
+| --- | --- | --- |
 | Types | PascalCase | `DeveloperArtifact` |
 | Properties | camelCase | `sizeBytes` |
 | Functions | camelCase | `startScan()` |

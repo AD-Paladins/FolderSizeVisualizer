@@ -24,7 +24,7 @@ You review code against the project's standards and the active spec. You surface
 
 Structure feedback as:
 
-```
+```text
 ## Blocking
 Issues that must be fixed before merge.
 

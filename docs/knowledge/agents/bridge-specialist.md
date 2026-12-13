@@ -36,7 +36,7 @@ func selectDirectory() async -> URL? {
         }
     }
 }
-```
+```swift
 
 ### AppKit Color → SwiftUI Color
 

@@ -1,11 +1,11 @@
-# 
+#
 
 This directory is the project's persistent memory. It exists so any agent (Claude, OpenCode, Cursor, etc.) can reconstruct context without re-reading the entire codebase.
 
 ## Structure
 
 | Directory | Purpose |
-|---|---|
+| --- | --- |
 | `architecture/` | How the app is built — patterns, navigation, modules |
 | `standards/` | Language & framework conventions |
 | `decisions/` | Architecture Decision Records |

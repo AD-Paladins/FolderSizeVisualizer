@@ -25,7 +25,7 @@ Tasks must be completed in this order — each step depends on the previous.
 ## Agent Assignments
 
 | Tasks | Agent |
-|---|---|
+| --- | --- |
 | 1 | Architect |
 | 2–6 | Implementer |
 | 7 | Implementer (pure SwiftUI, no Bridge Specialist) |

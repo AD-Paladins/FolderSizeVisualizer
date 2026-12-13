@@ -14,7 +14,7 @@
 
 ## Unit Tests
 
-```
+```text
 CoordinatorTests
 ├── test_handle_pushIntent_callsNavigationControllerPush()
 ├── test_handle_presentSheetIntent_callsPresentWithSheetStyle()
@@ -26,7 +26,7 @@ CoordinatorTests
 
 ## Integration Tests
 
-```
+```text
 NavigationBridgeIntegrationTests
 ├── test_swiftUIView_canNavigateToUIKitScreen_viaCoordinator()
 └── test_uikitScreen_canPresentSwiftUIScreen_viaHostingController()

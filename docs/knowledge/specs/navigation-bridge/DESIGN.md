@@ -24,7 +24,7 @@ enum PresentationStyle {
     case sheet
     case fullScreen
 }
-```
+```swift
 
 ---
 
@@ -42,7 +42,7 @@ SwiftUI views receive a coordinator via the environment or initializer. They cal
 
 ## Data Flow
 
-```
+```text
 SwiftUI View
     │ emits NavigationIntent
     ▼
@@ -50,7 +50,7 @@ AppCoordinator (UIKit)
     │ interprets Destination
     ├─ SwiftUI target → UIHostingController → push/present
     └─ UIKit target  → UIViewController    → push/present
-```
+```swift
 
 ---
 

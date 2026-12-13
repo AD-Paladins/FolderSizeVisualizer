@@ -8,7 +8,7 @@
 > en inglés. La opción de conservación se amplió a **1 iPhone + 1 iPad + 1 Apple Watch** (y en general
 > el dispositivo disponible de mayor tamaño de cada tipo) y se expone también en el artifact
 > **iOS Simulators** (ver `specs/simulator-fusion/SPEC.md` S16).
-
+>
 > Módulo implementado y en la lista de módulos del modo developer. Los criterios **194** (cancelar en Progreso se detiene al terminar el elemento en curso), **197** (los GB liberados coinciden con la diferencia real de espacio libre) y **198** (escaneo termina en "No hay simuladores sobrantes") están implementados y cubiertos por tests en `SimulatorCleanerIntegrationTests.swift` (ver sección `Integration Tests` de `TESTS.md`). La documentación describe la conducta ya verificada.
 
 ## Objetivo y principios

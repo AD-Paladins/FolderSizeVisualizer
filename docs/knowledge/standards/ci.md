@@ -23,9 +23,10 @@ pull request against `main`.
 ### Jobs
 
 | Job | Runner | What it verifies |
-|---|---|---|
+| --- | --- | --- |
 | Build | `xcode-27` (macOS 27 + Xcode 27.2) | The app compiles on the latest stable toolchain |
 | Lint | `macos-26` | Ratchet gate: lines added or changed vs the base ref must be swift-format clean (`scripts/lint-changed.sh`) |
+| Docs lint | `macos-26` | Blocking gate: `docs/**/*.md` must be markdownlint-clean with `.markdownlint.jsonc` |
 | Test (macos-26) | `macos-26` (Xcode 26.6 default) | Tests pass on the previous Xcode major |
 | Test (xcode-27) | `xcode-27` (Xcode 27.2) | Tests pass on the latest Xcode |
 
@@ -46,6 +47,17 @@ whole-repo blocking gate would fail on day one and a whole-repo reformat is a
 multi-thousand-line diff. The Lint job therefore gates only added or changed
 lines against the base ref. A full reformat, if ever wanted, is its own
 explicit decision.
+
+### Docs lint
+
+`markdownlint-cli2` over `docs/**/*.md`, blocking (the tree was brought to
+zero violations before the gate landed, so it is green on day one). Config:
+`.markdownlint.jsonc` — MD013 (line-length) off because knowledge docs use
+long lines by design; MD060 (table-column-style) left at its default `any`,
+which flags internally inconsistent tables without imposing a house table
+style. `markdownlint --fix` normalized mechanical drift (blank lines, fence
+pairing); language tags on fenced blocks and the few structural one-offs were
+fixed by hand.
 
 ## Deliberately absent (with reasons)
 
@@ -73,8 +85,9 @@ explicit decision.
 
 ## Branch protection and repo settings
 
-`main` protection (applied 2026-12-13): required status checks `Build`,
-`Lint`, `Test (macos-26)`, `Test (xcode-27)`; required conversation
+`main` protection (applied 2026-12-13, `Docs lint` added 2026-12-13): required
+status checks `Build`, `Lint`, `Docs lint`, `Test (macos-26)`,
+`Test (xcode-27)`; required conversation
 resolution; force-push and deletions disabled; `enforce_admins` off as the
 maintainer escape hatch. `delete_branch_on_merge` enabled.
 

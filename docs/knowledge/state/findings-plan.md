@@ -21,7 +21,7 @@
 ### 🔴 Críticos (bug / riesgo de build o datos)
 
 | # | Área | Finding |
-|---|---|---|
+| --- | --- | --- |
 | C1 | `FileSystemHelper.runProcess` | Timeout 15s con escalada terminate→kill. **Resuelto por PR #19** (coverage agregado). Verificar que el timeout se aplique a todos los detectores y no cause falsos "tool not found". Ver `tools/codegraph-diagnostics.md`. |
 | C2 | `ScanViewModel` / `ContentView.swift` | **Arquitectura dual-mode** (RESUELTO 2026-09-06): `ContentView.swift` + `ScanViewModel` (normal) y `ArtifactContentView` + `ArtifactScanViewModel` (developer) son dos stacks paralelos, ambos activos vía toggle `isDeveloperMode`. **No es código muerto.** Decisión del usuario: *ambos modos son intencionales, no cambiar nada.* |
 | C3 | `runProcess` con `skip-hidden-files` toggle | El fix `96d945b` respeta el toggle. **Resuelto por PR #19.** Verificar que los detectores no escanean ocultos cuando está desactivado (consumo de tiempo en macOS). |
@@ -29,7 +29,7 @@
 ### 🟠 Altos (calidad / consistencia)
 
 | # | Área | Finding |
-|---|---|---|
+| --- | --- | --- |
 | A1 | `patterns/swiftui-view.md` | Documenta `@StateObject` pero la app usa `@Observable` (confirmado en `ScanViewModel`, `ArtifactScanViewModel`). Doc desactualizado. |
 | A2 | `architecture/swiftui-uikit-bridge.md` y docs relacionados | El doc se llama uikit-bridge pero es **macOS puro (AppKit)**. Múltiples docs loheredan como "legacy". Normalizar terminología. |
 | A3 | `specs/navigation-bridge/` | Specs/DESIGN/TASKS/TESTS existen en disco pero el índice marca N/A (SwiftUI puro, sin UIKit). Limpiar o archivar. |
@@ -38,7 +38,7 @@
 ### 🟡 Medios (mejora / tech debt)
 
 | # | Área | Finding |
-|---|---|---|
+| --- | --- | --- |
 | M1 | `README.md` TODO | Pendiente: actualizar `install-ai-commands.sh` para leer estructura del repo y seguir SDD. |
 | M2 | `workflows/feature.md` y `bugfix.md` | Referencian `/sdd-new` (no disponible en OpenCode) y bridge specialist (AppKit, no UIKit). Corregir referencias. |
 | M3 | `agents/bridge-specialist.md` | Descripción genérica "SwiftUI ↔ AppKit"; ajustar a macOS/AppKit real del repo. |
@@ -47,7 +47,7 @@
 ### 🟢 Bajos (cosmético / follow-up)
 
 | # | Área | Finding |
-|---|---|---|
+| --- | --- | --- |
 | B1 | `README.md` | Badge macOS dice 15.6 pero AGENTS/index dice 15+. Unificar versión. |
 | B2 | `handoff-2026-08-25.md` | F4 pendiente en macOS; actualizar estado real tras los fixes recientes. |
 
@@ -70,6 +70,7 @@
 **Objetivo:** Medir el tiempo real de `scanAll()` antes/después del parallel-scan (PR #20) para validar el mejora.
 
 **Qué implementar:**
+
 - Un `@MainActor` helper en tests que cronetee `Date()` around `scanService.scanAll(...)`.
 - Reportar tiempo por detector y total en ms.
 - Ejecutable via `xcodebuild test` con un `@Test` dedicado.
@@ -83,6 +84,7 @@
 **Objetivo:** Generar un reporte de **todas las dependencias homebrew instaladas** (no solo el cache/cellar).
 
 **Qué implementar:**
+
 - Nuevo detector o extensión que corra `brew list --formula` y `brew list --cask`.
 - Parsear salida en `[HomebrewDependency]` (nombre, version, cask/formula, deps).
 - View en la UI (DashboardView o ToolDetailView) que muestre el listado.
@@ -93,12 +95,13 @@
 **Status:** done — commit `192f2b7` en la rama `feat/homebrew-report`. Build verde + 9/9 tests del parser.
 
 **Cómo quedó:**
+
 - Nuevo modelo `Models/HomebrewDependency.swift` (`nonisolated`, tipo puro) + parser
   puro `parseBrewOutput(_:kind:)` (trim, ignora enblancos/`#`, dedup por nombre
   exacto — los nombres de Homebrew son case-sensitive —, ordena case-insensitivamente),
   con `displayText` y `kind.systemImage`.
 - `DeveloperArtifact`: campo propio `homebrewDependencies: [HomebrewDependency]?` (nil)
-  + método `applying(homebrewDependencies:)` que añade conteo al `explanationText`.
+  - método `applying(homebrewDependencies:)` que añade conteo al `explanationText`.
   Se usó un campo **separado** de `installedPackages` para no disparar el gate
   `isVenv` (ese sigue dependiendo solo de venv), así no aparece UI de Backup para Homebrew.
 - `CommonArtifactDetectors.detectHomebrewCache()` enriquece el Cellar con
