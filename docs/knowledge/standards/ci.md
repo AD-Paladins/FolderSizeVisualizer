@@ -72,16 +72,18 @@ fixed by hand.
   runners). Runnable locally.
 - **Merge queue, CODEOWNERS, layered PR/merge gates**: solo-maintainer repo;
   they add ceremony without contention to manage.
-- **Warnings-as-errors**: ENABLED for the app target via
-  `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` in its build configurations
-  (`project.pbxproj`, Debug and Release). The 21 redundant `await`s
+- **Warnings-as-errors**: ENABLED for both the app target and the test target
+  via `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` in their build configurations
+  (`project.pbxproj`, Debug and Release each). The 21 redundant `await`s
   (`UnnecessaryEffectMarker`) across the four detector files under
   `FolderSizeVisualizer/Services/ArtifactDetectors/Detectors/` were removed
-  in the cleanup PR; the app target now compiles with zero warnings.
-  The test target is deliberately excluded: its diagnostics (key paths to
-  MainActor-isolated properties, `Thread.sleep` in async contexts) are a
-  separate refactor, not guardrail scope. A gate that is red on day one is
-  theater.
+  in the cleanup PR; the test-target diagnostics were refactored in the
+  follow-up PR: `Thread.sleep` in async contexts replaced by
+  `Task.sleep`, a key path to a MainActor-isolated property moved behind
+  `@MainActor` on the test, one `var` that was never mutated became `let`,
+  and one redundant `await` on `Data.write` removed. Both targets now
+  compile with zero warnings under the flag. A gate that is red on day one
+  is theater.
 
 ## Branch protection and repo settings
 

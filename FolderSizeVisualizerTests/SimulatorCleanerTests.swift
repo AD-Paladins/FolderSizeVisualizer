@@ -45,7 +45,7 @@ struct SimulatorCleanerModelTests {
     @Test("cleanupPlan totalBytesToRelease sums selected elements")
     @MainActor
     func test_cleanupPlan_totalBytesToRelease_sumsSelectedElements() {
-        var elements = [
+        let elements = [
             CleanupElement(id: "a", kind: .device, name: "A", bytes: 100, reason: nil, recommendation: .none, isSelected: true, isBlocked: false),
             CleanupElement(id: "b", kind: .device, name: "B", bytes: 50, reason: nil, recommendation: .none, isSelected: false, isBlocked: false),
             CleanupElement(id: "c", kind: .runtime, name: "iOS 18.2", bytes: 7, reason: nil, recommendation: .optional, isSelected: true, isBlocked: false)
