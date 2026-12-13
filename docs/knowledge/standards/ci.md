@@ -59,6 +59,35 @@ style. `markdownlint --fix` normalized mechanical drift (blank lines, fence
 pairing); language tags on fenced blocks and the few structural one-offs were
 fixed by hand.
 
+## Release workflow
+
+`.github/workflows/release.yml` is tag-driven: pushing a tag matching `v*`
+builds the app from the tagged commit on `macos-26`, zips it with
+`ditto -c -k --keepParent`, and publishes a GitHub Release whose notes are
+GitHub's auto-generated "What's Changed" with a custom installation preamble
+prepended. A `workflow_dispatch` run builds the same zip and uploads it as a
+workflow artifact **without publishing**, so the pipeline can be dry-run
+against `main` before cutting a real tag.
+
+Guards:
+
+- The tag version must equal `MARKETING_VERSION` in the pbxproj; the job fails
+  loudly on mismatch instead of publishing the wrong build.
+- `permissions: contents: write` scoped to this workflow (no personal token);
+  `concurrency` keyed on the ref with `cancel-in-progress: false` so a tag is
+  never built twice concurrently.
+- Both actions are SHA-pinned per the repo convention
+  (`actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2).
+
+Builds are **unsigned** on purpose: the project has no Apple Developer
+license, so zips ship unsigned and Gatekeeper asks for right-click → Open on
+first launch. When a Developer ID certificate exists, add `codesign` +
+`xcrun notarytool` steps and the repository secrets (base64 `.p12`, its
+password, App Store Connect API key) and flip `CODE_SIGNING_ALLOWED`;
+nothing else changes. Release versioning stays manual: a normal commit bumps
+`MARKETING_VERSION`, then the tag is pushed (first automated release candidate
+after this workflow: `v1.1.2` or the next version cut).
+
 ## Deliberately absent (with reasons)
 
 - **CodeQL**: does not support Swift, and the repo has no other supported

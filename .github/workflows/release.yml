@@ -1,0 +1,91 @@
+name: Release
+
+# Tag-driven releases: pushing a tag like v1.2.3 builds the app from the
+# tagged commit, zips it, and publishes a GitHub Release with the zip
+# attached and GitHub's auto-generated notes (with a custom installation
+# preamble prepended). A workflow_dispatch run builds the same zip and
+# uploads it as a workflow artifact WITHOUT publishing, so the pipeline can
+# be dry-run against main before cutting a real tag.
+#
+# Builds are unsigned on purpose: the project has no Apple Developer license
+# yet, so zips ship unsigned and Gatekeeper asks for right-click -> Open on
+# first launch. When a Developer ID certificate becomes available, add
+# codesign + notarytool steps and the corresponding repository secrets
+# (base64 .p12 + password + App Store Connect API key) and flip the signing
+# flag below; nothing else in this workflow needs to change.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify tag matches MARKETING_VERSION
+        if: github.ref_type == 'tag'
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          plist_version="$(grep -m1 'MARKETING_VERSION = ' FolderSizeVisualizer.xcodeproj/project.pbxproj | sed 's/.*= //; s/;//')"
+          if [ "$tag_version" != "$plist_version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match MARKETING_VERSION ${plist_version}"
+            exit 1
+          fi
+          echo "Tag and bundle version agree: ${tag_version}"
+
+      - name: Build Release app (unsigned)
+        run: |
+          xcodebuild -project FolderSizeVisualizer.xcodeproj \
+            -scheme FolderSizeVisualizer \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Zip app
+        run: |
+          ditto -c -k --keepParent build/Build/Products/Release/FolderSizeVisualizer.app FolderSizeVisualizer.app.zip
+          ls -lh FolderSizeVisualizer.app.zip
+
+      - name: Upload artifact (dry run, no release)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FolderSizeVisualizer.app.zip
+          path: FolderSizeVisualizer.app.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cat > preamble.md <<'PRE'
+          ## Installation
+
+          1. Download `FolderSizeVisualizer.app.zip` from this release and unzip it.
+          2. Move `FolderSizeVisualizer.app` to your Applications folder.
+
+          This build is unsigned and not notarized: on first launch, right-click
+          the app and choose **Open** to pass Gatekeeper.
+          PRE
+          gh release create "$TAG" FolderSizeVisualizer.app.zip \
+            --title "$TAG" \
+            --generate-notes
+          body="$(gh api "repos/$REPO/releases/tags/$TAG" --jq .body)"
+          { cat preamble.md; printf '\n---\n\n'; printf '%s' "$body"; } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
