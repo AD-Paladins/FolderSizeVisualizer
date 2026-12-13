@@ -11,6 +11,7 @@ Any new screen, user-facing capability, or significant change to existing behavi
 ### 1. Start with `/sdd-new`
 
 Run the `/sdd-new` command. It will:
+
 - Ask for the feature name
 - Scaffold the spec folder under `../specs/<feature-name>/`
 - Add a stub entry to `../index.md`
@@ -18,6 +19,7 @@ Run the `/sdd-new` command. It will:
 ### 2. Fill the spec (Planner agent)
 
 Complete `SPEC.md`:
+
 - Define the problem and goals clearly
 - List explicit non-goals
 - Fill `depends-on.md` with the documents this feature needs
@@ -25,6 +27,7 @@ Complete `SPEC.md`:
 ### 3. Design (Architect agent)
 
 Complete `DESIGN.md`:
+
 - Define all new types and interfaces
 - Draw the data flow
 - Resolve open questions before moving on

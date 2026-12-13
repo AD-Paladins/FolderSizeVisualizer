@@ -61,7 +61,7 @@ struct CleanupPlan: Sendable {
         elements.filter(\.isSelected).reduce(0) { $0 + ($1.bytes ?? 0) }
     }
 }
-```
+```swift
 
 // Resultado del escaneo del módulo
 struct CleanerScan: Sendable {
@@ -93,7 +93,7 @@ Deletion operations (fixed order): re-scan → `simctl shutdown <UDID>` → `sim
 
 ## Data Flow
 
-```
+```text
 SwiftUI Views (6 screens: Escaneo, Lista, Elegir qué conservar, Revisión, Progreso, Resultado)
     │ ViewModel (@Observable, MainActor)
     ▼
@@ -109,11 +109,13 @@ Grouping rules: Huérfanos (device not available), Datos sin dispositivo (folder
 ## Reuse decisions
 
 **Reused (generic only):**
+
 - SwiftUI patterns, @Observable ViewModels (per `standards/swiftui.md`).
 - Process running utilities with timeout (pattern from existing `FileSystemHelper.runProcess`).
 - System Swift utilities.
 
 **Not reused (module-local):**
+
 - `DeveloperArtifact`, `SimulatorDevice`, `SimulatorRuntime`, `SimulatorArtifactDetector`, existing deletion by `underlyingPaths`.
 
 ## Open Questions

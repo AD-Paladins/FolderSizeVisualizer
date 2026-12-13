@@ -15,12 +15,14 @@ This document provides a Figma-ready design specification for the **Developer Di
 ## 1. Design Principles
 
 ### Core Philosophy
+
 - **Developer-First**: Tools, not folders. Intelligence, not paths.
 - **Safety-Aware**: Every action explains risk and rebuild cost
 - **Actionable**: Clear paths from insight to cleanup
 - **Opinionated**: Hide filesystem complexity, surface developer context
 
 ### Key Differentiators
+
 - ❌ NOT a Finder replacement
 - ❌ NOT a generic disk analyzer
 - ✅ Developer tool artifact intelligence
@@ -33,7 +35,7 @@ This document provides a Figma-ready design specification for the **Developer Di
 
 ### Navigation Structure
 
-```
+```text
 Application Root (WindowGroup)
 │   @State isDeveloperMode: Bool
 │
@@ -148,7 +150,8 @@ Application Root (WindowGroup)
    - Cancel button
 
 4. **Tool List Item**
-   ```
+
+   ```text
    Layout: HStack
    ├── Icon (32x32, rounded 6pt)
    ├── VStack
@@ -168,6 +171,7 @@ Application Root (WindowGroup)
    - Spacing: 8pt between items
 
 #### States
+
 - **Default**: Gray icon background, no selection
 - **Selected**: Accent background, accent icon background
 - **Hover**: Light gray background
@@ -180,14 +184,16 @@ Application Root (WindowGroup)
 **Layout**: Scrollable grid
 
 #### Header
-```
+
+```text
 Title: "Developer Disk Usage" (Large Title, Bold)
 Subtitle: "Found X tool(s) using Y GB" (Title3, Secondary)
 Padding: 24pt top/bottom, 16pt horizontal
 ```
 
 #### Tool Cards Grid
-```
+
+```text
 Layout: LazyVGrid
 Columns: Adaptive(min: 300, max: 400)
 Spacing: 16pt
@@ -195,7 +201,8 @@ Padding: 16pt horizontal
 ```
 
 #### Tool Card Component
-```
+
+```text
 Size: Min 300pt width, adaptive
 Background: Control background
 Border: 2pt accent (when selected)
@@ -228,7 +235,8 @@ Structure:
 **Layout**: Scrollable vertical stack
 
 #### Tool Header
-```
+
+```text
 Layout: HStack (80pt icon, title, stats)
 Padding: 16pt
 Background: None
@@ -243,7 +251,8 @@ Background: None
 ```
 
 #### Quick Actions Section
-```
+
+```text
 Layout: HStack (12pt spacing)
 Padding: 16pt
 
@@ -257,7 +266,8 @@ Padding: 16pt
 ```
 
 #### Warning Banner
-```
+
+```text
 Layout: HStack
 Padding: 12pt
 Background: System warning 10% opacity
@@ -268,7 +278,8 @@ Corner Radius: 8pt
 ```
 
 #### Apple Intelligence Analysis
-```
+
+```text
 Layout: VStack (8pt spacing)
 Padding: 16pt horizontal
 
@@ -281,7 +292,8 @@ Padding: 16pt horizontal
 ```
 
 #### Artifacts List
-```
+
+```text
 Layout: VStack (12pt spacing)
 Padding: 16pt horizontal
 
@@ -300,7 +312,8 @@ For each artifact:
 **Padding**: 16pt
 
 #### Structure
-```
+
+```text
 VStack (12pt spacing)
 │
 ├── Header HStack
@@ -323,7 +336,8 @@ VStack (12pt spacing)
 ```
 
 #### Risk Badge Variants
-```
+
+```text
 Safe:
 - Icon: checkmark.shield.fill
 - Color: Green
@@ -354,8 +368,9 @@ Style: Capsule, 8pt horizontal padding, 4pt vertical
 **Purpose**: Detailed information about a single artifact
 **Layout**: Scrollable vertical sections
 
-#### Header
-```
+#### Artifact Header
+
+```text
 HStack
 ├── Icon (50x50)
 ├── VStack
@@ -365,8 +380,10 @@ HStack
 ```
 
 #### Detail Sections
+
 Each section follows this pattern:
-```
+
+```text
 VStack (20pt spacing)
 │
 └── DetailSection
@@ -378,6 +395,7 @@ VStack (20pt spacing)
 ```
 
 **Sections (in order):**
+
 1. What is this? (info.circle) — MarkdownText support
 2. [venv only] Installed Packages (shippingbox) — with "Copy List" button
 3. [venv only] Backup (archivebox) — generate .md backup before deletion
@@ -394,7 +412,8 @@ VStack (20pt spacing)
 ### Buttons
 
 #### Primary Actions
-```
+
+```text
 Style: .borderedProminent
 Height: 32pt
 Corner Radius: 6pt
@@ -408,7 +427,8 @@ Variants:
 ```
 
 #### Secondary Actions
-```
+
+```text
 Style: .bordered
 Height: 32pt
 Corner Radius: 6pt
@@ -417,7 +437,8 @@ Padding: 8pt horizontal
 ```
 
 #### Icon Buttons
-```
+
+```text
 Style: .borderless
 Size: 24x24pt
 Icon: SF Symbol (13pt)
@@ -426,7 +447,8 @@ Icon: SF Symbol (13pt)
 ### Badges
 
 #### Tool Icon Badge
-```
+
+```text
 Size: Varies (32x32, 50x50, 80x80)
 Background: Accent or tool color
 Foreground: White
@@ -434,7 +456,8 @@ Corner Radius: 6-16pt (scales with size)
 ```
 
 #### Risk Badge
-```
+
+```text
 Shape: Capsule
 Padding: 8pt horizontal, 4pt vertical
 Font: Caption, Bold
@@ -443,7 +466,8 @@ Foreground: Risk color
 ```
 
 #### Stat Badge
-```
+
+```text
 Layout: Label (icon + text)
 Font: Subheadline / Caption
 Foreground: Secondary
@@ -452,7 +476,8 @@ Foreground: Secondary
 ### Progress Indicators
 
 #### Linear Progress
-```
+
+```text
 Style: .linear
 Height: 4pt
 Accent color
@@ -471,7 +496,7 @@ With label:
 
 ### System Font: SF Pro
 
-```
+```text
 Large Title:  34pt, Bold     - Screen titles
 Title:        28pt, Bold     - Section headers
 Title2:       22pt, Bold     - Stats, important values
@@ -490,7 +515,8 @@ Caption2:     11pt, Regular  - Tertiary info
 ## 6. Color Palette
 
 ### System Colors (macOS)
-```
+
+```text
 Primary:           System label color
 Secondary:         System secondary label
 Tertiary:          System tertiary label
@@ -500,7 +526,8 @@ Accent:            System accent (blue)
 ```
 
 ### Semantic Colors
-```
+
+```text
 Safe:         Green (#34C759)
 Warning:      Orange (#FF9500)
 Destructive:  Red (#FF3B30)
@@ -509,6 +536,7 @@ Neutral:      Gray (#8E8E93)
 ```
 
 ### Color Usage
+
 - **Safe Actions**: Green background 10-20% opacity, green foreground
 - **Slow Rebuild**: Orange background 10-20% opacity, orange foreground
 - **Unsafe/Destructive**: Red background 10-20% opacity, red foreground
@@ -521,7 +549,7 @@ Neutral:      Gray (#8E8E93)
 
 ### Base Unit: 4pt
 
-```
+```text
 Micro:    4pt   - Internal component padding
 Small:    8pt   - Component spacing
 Medium:   12pt  - Section spacing
@@ -531,7 +559,8 @@ XXLarge:  32pt  - Screen margins
 ```
 
 ### Component-Specific
-```
+
+```text
 Card Padding:        16pt
 Card Corner Radius:  12pt
 Badge Corner Radius: 6pt
@@ -546,7 +575,8 @@ Icon Sizes:          24, 32, 50, 80pt
 ### Deletion Flow
 
 1. **Single Artifact**
-   ```
+
+   ```text
    User clicks "Delete" on artifact card
    → Confirmation dialog appears
    → Shows: Type, Size, Risk, Explanation
@@ -556,7 +586,8 @@ Icon Sizes:          24, 32, 50, 80pt
    ```
 
 2. **Batch Delete (Clean Safe)**
-   ```
+
+   ```text
    User clicks "Clean Safe Artifacts"
    → Confirmation dialog appears
    → Shows: Count, Total size to reclaim
@@ -566,7 +597,8 @@ Icon Sizes:          24, 32, 50, 80pt
    ```
 
 ### Confirmation Dialog Format
-```
+
+```text
 Title: Action name
 Message: Impact description
 Actions:
@@ -579,7 +611,8 @@ Actions:
 ## 9. Empty States
 
 ### No Scan Results
-```
+
+```text
 ContentUnavailableView
 ├── Icon: magnifyingglass
 ├── Title: "No Scan Results"
@@ -587,7 +620,8 @@ ContentUnavailableView
 ```
 
 ### No Artifacts Selected
-```
+
+```text
 ContentUnavailableView
 ├── Icon: square.stack.3d.up
 ├── Title: "Select an Artifact"
@@ -595,7 +629,8 @@ ContentUnavailableView
 ```
 
 ### No Safe Deletions
-```
+
+```text
 ContentUnavailableView
 ├── Icon: checkmark.shield
 ├── Title: "No Safe Deletions Available"
@@ -607,16 +642,19 @@ ContentUnavailableView
 ## 10. Animation & Transitions
 
 ### List Updates
+
 - Duration: 0.3s
 - Easing: Spring (response: 0.3, damping: 0.7)
 - Type: Fade + slide
 
 ### Button States
+
 - Duration: 0.15s
 - Easing: Ease-in-out
 - States: Default → Hover → Pressed
 
 ### Progress Updates
+
 - Linear interpolation
 - Update frequency: 60fps during scan
 - Smooth value changes (no jumps)
@@ -626,16 +664,19 @@ ContentUnavailableView
 ## 11. Accessibility
 
 ### Contrast Ratios
+
 - Normal text: 4.5:1 minimum
 - Large text: 3:1 minimum
 - Interactive elements: 3:1 minimum
 
 ### Dynamic Type
+
 - All text scales with system preferences
 - Layouts adapt to larger text sizes
 - Minimum touch target: 44x44pt
 
 ### VoiceOver
+
 - All interactive elements labeled
 - Risk badges announced with context
 - Progress updates announced
@@ -646,7 +687,8 @@ ContentUnavailableView
 ## 12. Error States
 
 ### Scan Errors
-```
+
+```text
 Alert
 ├── Title: "Scan Error"
 ├── Message: Tool-specific error description
@@ -654,7 +696,8 @@ Alert
 ```
 
 ### Deletion Errors
-```
+
+```text
 Alert
 ├── Title: "Deletion Result"
 ├── Message: Success count + error details
@@ -662,7 +705,8 @@ Alert
 ```
 
 ### Permission Errors
-```
+
+```text
 Alert
 ├── Title: "Permission Required"
 ├── Message: Explanation of required access
@@ -674,6 +718,7 @@ Alert
 ## 13. Implementation Notes
 
 ### SwiftUI Components Used
+
 - `NavigationSplitView` (3-column layout)
 - `LazyVGrid` (Dashboard cards)
 - `ScrollView` + `VStack` (Detail views)
@@ -682,12 +727,14 @@ Alert
 - `.alert` (Results)
 
 ### Performance Considerations
+
 - Lazy loading for large artifact lists
 - Background scanning with progress
 - Cached scan results
 - Throttled UI updates (progress max 60fps)
 
 ### Platform Integration
+
 - macOS 14.0+ minimum
 - Native system colors
 - SF Symbols for icons
@@ -698,6 +745,7 @@ Alert
 ## 14. Future Enhancements
 
 ### Planned Features
+
 1. **Simulator Manager Tab**
    - iOS runtime management
    - Android AVD management
@@ -773,6 +821,7 @@ The design succeeds when users can answer:
 **After**: Users see "Xcode DerivedData for ProjectName (2.3 GB, safe to delete, 5-min rebuild)"
 
 Developers don't think in filesystem paths. They think:
+
 - "My Xcode is slow"
 - "I need to clean simulators"
 - "Docker is eating my disk"
@@ -784,6 +833,7 @@ The filesystem is an implementation detail.
 "Deletable" implies permission. "Safe to delete" implies risk assessment.
 
 Every artifact includes:
+
 - Safety level (safe | slow rebuild | unsafe)
 - Rebuild cost estimate
 - Explanation of what happens
@@ -793,6 +843,7 @@ This transforms anxiety ("Will this break things?") into confidence ("5-minute r
 ### Why No Simulator View in v1?
 
 The dedicated Simulator view (iOS/Android tabs, runtime management) is planned but not implemented in this version. Current simulator detection works through the artifact system. The full simulator management UI requires:
+
 - Runtime version grouping
 - Device-level actions
 - Boot state awareness
@@ -807,7 +858,7 @@ These are complex enough to warrant their own feature milestone.
 ### Supported Tools
 
 | Tool | Artifact Types | Detection Method |
-|------|---------------|------------------|
+| ------ | --------------- | ------------------ |
 | **Xcode** | DerivedData, Archives, DeviceSupport, DeviceLogs | Directory enumeration at known paths |
 | **iOS Simulators** | Devices, Runtimes, Caches | `xcrun simctl` JSON parsing |
 | **Android SDK** | SDK components, AVDs | Directory scan + manifest parsing |
@@ -818,6 +869,7 @@ These are complex enough to warrant their own feature milestone.
 | **Rust** | Cargo registry, Cargo git | Known Cargo paths |
 
 ### Detection Reliability
+
 - **High Confidence**: Xcode, iOS Simulators (uses system APIs)
 - **Medium Confidence**: Android, Docker (directory-based)
 - **Low Confidence**: Cache-only tools (no version detection)
@@ -827,10 +879,10 @@ These are complex enough to warrant their own feature milestone.
 ## Document History
 
 | Version | Date | Changes |
-|---------|------|---------|
+| --- | --- | --- |
 | 2.0 | 2026-02-06 | Complete redesign from folder-based to artifact-based |
 | 1.0 | 2026-02-04 | Initial folder-based design |
 
 ---
 
-**End of Specification**
+## End of Specification

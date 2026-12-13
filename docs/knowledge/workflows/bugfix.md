@@ -11,6 +11,7 @@ A confirmed bug with a clear reproduction case. Not for refactors or feature add
 ### 1. Reproduce and characterize
 
 Before writing any code:
+
 - Confirm the reproduction steps
 - Identify which layer the bug lives in (SwiftUI view, view model, service, bridge, UIKit legacy)
 - Check if an existing spec or ADR is relevant
@@ -39,6 +40,7 @@ Do not refactor adjacent code as part of a bug fix.
 ### 6. Document if needed
 
 If the bug revealed a gap in `../`:
+
 - Update the relevant standard or architecture doc
 - Or open a stub for a missing document
 

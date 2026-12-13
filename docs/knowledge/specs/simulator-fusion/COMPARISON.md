@@ -9,7 +9,7 @@ con modelos, comandos y salida distintos.
 ## 1. Las dos formas
 
 | | Camino A — Lista de artefactos (actual) | Camino B — Nuevo lector (Simulator Cleaner) |
-|---|---|---|
+| --- | --- | --- |
 | Módulo | `ArtifactScanService` + `SimulatorArtifactDetector` | módulo nuevo `SimulatorCleaner*` |
 | ¿Dónde se usa | lista de artefactos de la app | flujo propio del Limpiador (escaneo→lista→conser→borrado) |
 | Definición explícita | — | SPEC línea 27: *"No se fusiona con el scanner actual ni con el módulo de archivos."* |
@@ -30,7 +30,8 @@ con modelos, comandos y salida distintos.
 ## 2. Flujos de dependencias
 
 ### Camino A — `ArtifactScanService`
-```
+
+```text
 ArtifactScanService.scanAll / scanTool (actor)
   └─ ensureDetectorsInitialized()  // construye [Xcode, Simulator, Android, ...] por protocolo
        ├─ SimulatorArtifactDetector: ArtifactDetector  (actor)
@@ -39,11 +40,13 @@ ArtifactScanService.scanAll / scanTool (actor)
   ├─ isToolInstalled?  →  detect(progress:) → [DeveloperArtifact]
   └─ agrupa en ToolArtifactSummary → ScanResult
 ```
+
 - El detector es **uno más** de la lista; se dispara por protocolo.
 - La salida se mezcla con la de las demás herramientas en `ScanResult`.
 
 ### Camino B — `SimulatorCleanerFlowViewModel`
-```
+
+```text
 SimulatorCleanerFlowViewModel (@MainActor)
   ├─ startScan()
   │    ├─ SimulatorCleanerSourceRunner.parseAll() (actor)
@@ -54,12 +57,14 @@ SimulatorCleanerFlowViewModel (@MainActor)
   ├─ selección: SimulatorCleanerSelection
   └─ startProgress() → SimulatorCleanerDeletionService.execute() → FlowResult
 ```
+
 - El módulo es **propio y cerrado**: fuente → selección → borrado → resultado, en flujo lineal con etapas.
 
 ## 3. Flujos de datos
 
 ### Camino A — dentro de `SimulatorArtifactDetector.detect`
-```
+
+```text
 xcrun simctl list devices -j ──JSONSerialization──▶ [SimulatorDevice]
 xcrun simctl list runtimes -j ──JSONSerialization──▶ [SimulatorRuntime]
    ├─ detectSimulatorDevices(devices, runtimes)  // dataPath existe → size/lastUsed/sizeBytes
@@ -69,7 +74,8 @@ xcrun simctl list runtimes -j ──JSONSerialization──▶ [SimulatorRuntime
 ```
 
 ### Camino B — dentro de `SimulatorCleanerFlowViewModel`
-```
+
+```text
 startScan():
   SimulatorCleanerSourceRunner().parseAll():
      xcrun simctl list devices --json  ──Decodable──▶ [CleanerDevice]
@@ -90,6 +96,7 @@ startProgress():
 ## 4. Objetos usados
 
 ### Camino A (lista de artefactos)
+
 - `ArtifactScanService` (actor): `PathConfig`, `ScanResult`, `ToolArtifactSummary`, cache, `deleteArtifact(s)/deleteSafeArtifacts`.
 - `ArtifactDetector` (protocolo): `tool`, `detect(progress:)`, `isToolInstalled()`.
 - `SimulatorArtifactDetector` (actor): `SimulatorDevice`, `SimulatorRuntime` (privados).
@@ -97,6 +104,7 @@ startProgress():
 - `DeveloperArtifact`, `ArtifactRiskLevel`, `DeveloperTool.iosSimulator`.
 
 ### Camino B (Nuevo lector)
+
 - `SimulatorCleanerFlowViewModel` (@MainActor): `Stage`, `FlowResult`.
 - `SimulatorCleanerSourceRunner` (actor) + `SimulatorCleanerSourceParser` (enum `nonisolated`).
 - DTOs: `DeviceDTO`, `RuntimeDTO`, `RuntimeImageDTO`.
@@ -114,6 +122,7 @@ startProgress():
 6. **Salida**: A produce `DeveloperArtifact` (unificado con todo); B produce `CleanupElement` (del módulo).
 
 ## 6. Puntos en común (para la fusión)
+
 - `FileSystemHelper.runProcess` — **compartida** entre A y B.
 - Misma fuente: `xcrun simctl` (CoreSimulator).
 - Mismas rutas físicas: `~/Library/Developer/CoreSimulator/Devices`, `…/Caches`, `simulatorVolumes`.

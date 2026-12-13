@@ -3,6 +3,7 @@
 ## Current State
 
 This project has **limited accessibility implementation**. A first pass added:
+
 - `.accessibilityHidden(true)` on decorative `Divider()`, bare `ProgressView()` and status icons (risk badge, backup status, safety status, `StatCard` icon)
 - `.accessibilityLabel(...)` on icon-only buttons (e.g., "Reveal in Finder")
 - `.accessibilityElement(children: .combine)` on custom composite buttons/rows
@@ -31,6 +32,7 @@ Confirmation dialogs use `.confirmationDialog` (accessible by default)
 ## Minimum Requirements (Aspirational)
 
 Every screen should pass these before merging:
+
 - [ ] VoiceOver reads all interactive elements with a meaningful label
 - [ ] No element has an empty or redundant accessibility label
 - [ ] Touch targets are at least 44×44 pt

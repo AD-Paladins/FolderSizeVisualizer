@@ -36,7 +36,7 @@ struct ToolDetailView: View {
         tool: .xcode
     )
 }
-```
+```swift
 
 ## Component Extraction Pattern
 

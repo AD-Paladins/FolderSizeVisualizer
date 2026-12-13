@@ -19,7 +19,7 @@ xcodebuild -checkFirstLaunchStatus; echo $?
 ```
 
 | Resultado | Lectura |
-|---|---|
+| --- | --- |
 | #1 tarda >10s o se cuelga | Confirmado: `xcrun`/`simctl` es el culpable |
 | #1 rápido pero #2 devuelve != 0 | Licencia/componentes pendientes — abrir Xcode una vez, aceptar, re-testear |
 | Ambos OK | El fix igual protege; sospechar MDM u otra interferencia y mirar Console.app |

@@ -3,7 +3,7 @@
 ## Test Types
 
 | Type | Framework | Location | What it covers |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Unit | Swift Testing (`import Testing`) | `FolderSizeVisualizerTests/` | Models, services, ViewModels |
 | UI | XCTest (`import XCTest`) | `FolderSizeVisualizerUITests/` | Critical user journeys, launch, integration |
 | Snapshot | Not used | — | — |
@@ -16,7 +16,7 @@ This project uses **Swift Testing** (Apple's modern test framework) for unit tes
 @Test func subject_condition() {
     #expect(expression)
 }
-```
+```swift
 
 Swift Testing does not enforce naming conventions, but follow: `describe_condition()`.
 

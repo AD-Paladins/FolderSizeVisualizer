@@ -66,7 +66,7 @@ private extension UserProfileView {
 ## What to Avoid
 
 | Anti-pattern | Preferred alternative |
-|---|---|
+| --- | --- |
 | `AnyView` wrapping | `@ViewBuilder` with typed branches |
 | `EnvironmentObject` for single-branch data | Explicit initializer injection |
 | Logic inside `body` | Computed properties or view model methods |

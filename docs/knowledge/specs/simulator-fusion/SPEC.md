@@ -69,7 +69,7 @@ Apple Watch, Apple TV, Vision). La regla vive en un solo lugar y la usan A y B:
 - **S18.** Camino A (artifact iOS Simulators, `SimulatorCleanerToArtifact`): el dispositivo
   conservado de su tipo queda `recommendation: .none`, `safeToDelete: false` (`.unsafe` si está
   `booted`); los dispositivos disponibles **no** conservados quedan `recommendation: .recommended`,
-  `safeToDelete: true`, con motivo "Not the largest <type> available — keep one per device type".
+  `safeToDelete: true`, con motivo `Not the largest <type> available — keep one per device type`.
   Los huérfanos siguen `.recommended` siempre.
 - **S19.** UI del Limpiador en **inglés**: nombre de la herramienta "Simulator Cleaner",
   pantallas, pasos de progreso, servicio de borrado y explicaciones del mapper en inglés

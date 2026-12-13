@@ -24,7 +24,7 @@ Load only documents relevant to the affected area. Check `../index.md` to identi
 ## Common iOS Bug Categories
 
 | Symptom | Likely cause | Check |
-|---|---|---|
+| --- | --- | --- |
 | Retain cycle / memory leak | Coordinator or delegate not `weak` | `../standards/uikit-legacy.md` |
 | State not updating in SwiftUI | Wrong property wrapper or missing `@Published` | `../standards/swiftui.md` |
 | Bridge navigation not firing | Intent not reaching coordinator | `../architecture/swiftui-uikit-bridge.md` |

@@ -23,7 +23,7 @@ pull request against `main`.
 ### Jobs
 
 | Job | Runner | What it verifies |
-|---|---|---|
+| --- | --- | --- |
 | Build | `xcode-27` (macOS 27 + Xcode 27.2) | The app compiles on the latest stable toolchain |
 | Lint | `macos-26` | Ratchet gate: lines added or changed vs the base ref must be swift-format clean (`scripts/lint-changed.sh`) |
 | Test (macos-26) | `macos-26` (Xcode 26.6 default) | Tests pass on the previous Xcode major |
