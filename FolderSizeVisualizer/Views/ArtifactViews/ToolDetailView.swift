@@ -169,6 +169,7 @@ struct ToolDetailView: View {
                     .padding(.horizontal)
                     
                     Divider()
+                    .accessibilityHidden(true)
                     
                     // Artifacts list
                     artifactsList(artifacts: summary.artifacts)
@@ -323,6 +324,7 @@ struct ArtifactCard: View {
             }
             
             Divider()
+            .accessibilityHidden(true)
             
             // Actions
             HStack(spacing: 12) {
@@ -410,12 +412,14 @@ struct DocumentationLinkRow: View {
             HStack {
                 Image(systemName: "safari.fill")
                     .foregroundColor(.blue)
+                    .accessibilityHidden(true)
                 Text(link.title)
                     .fontWeight(.medium)
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.caption2)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(8)
             .background(Color(NSColor.controlBackgroundColor))

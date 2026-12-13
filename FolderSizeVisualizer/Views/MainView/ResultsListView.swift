@@ -84,6 +84,11 @@ struct ResultsListView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Selects this folder; double-click to scan")
+                .accessibilityAction(named: "Scan") {
+                    onScanFolder?(folder.url)
+                }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
                 .simultaneousGesture(TapGesture(count: 2).onEnded {

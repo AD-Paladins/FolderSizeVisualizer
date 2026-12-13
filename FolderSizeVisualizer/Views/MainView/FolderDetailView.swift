@@ -39,6 +39,7 @@ struct FolderDetailView: View {
                     }
                     
                     Divider()
+                    .accessibilityHidden(true)
                 }
                 
                 // Size Overview - Consolidated with Statistics
@@ -81,6 +82,7 @@ struct FolderDetailView: View {
                         }
 
                         Divider()
+                        .accessibilityHidden(true)
 
                         // Additional stats in a compact grid
                         LazyVGrid(columns: [
@@ -114,6 +116,7 @@ struct FolderDetailView: View {
                                 Spacer()
                                 Image(systemName: "arrow.up.forward.square")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                         }
                         .buttonStyle(.plain)
@@ -129,9 +132,11 @@ struct FolderDetailView: View {
                                 Spacer()
                                 Image(systemName: "doc.on.clipboard")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHint("Copies the folder path to the clipboard")
                         .padding(8)
                         .background(.quaternary.opacity(0.5),in: RoundedRectangle(cornerRadius: 8))
                     }
@@ -202,6 +207,7 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon)
+                .accessibilityHidden(true)
                     .foregroundStyle(color.gradient)
                     .font(.title3)
                 Spacer()
@@ -215,6 +221,7 @@ struct StatCard: View {
                 .font(.headline)
                 .fontWeight(.semibold)
         }
+        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
