@@ -106,7 +106,7 @@ final class ArtifactScanViewModel {
         selectedArtifact = nil
         
         lastScanError = nil
-        
+
         let scanID = UUID()
         activeScanID = scanID
         scanTask = Task { [weak self] in
@@ -160,7 +160,7 @@ final class ArtifactScanViewModel {
         currentScanItem = "Rescanning \(tool.displayName)..."
         
         lastScanError = nil
-        
+
         let scanID = UUID()
         activeScanID = scanID
         scanTask = Task { [weak self] in
