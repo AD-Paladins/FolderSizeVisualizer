@@ -121,6 +121,9 @@ final class ArtifactScanViewModel {
                 self.totalSafeToDelete = result.totalSafeToDelete
                 self.scanDate = result.scanDate
                 self.selectedTool = result.toolSummaries.first?.tool
+            } catch is CancellationError {
+                // User cancelled: keep the current state untouched.
+                print("ℹ️ Scan cancelled")
             } catch {
                 print("❌ Scan error: \(error)")
                 self.toolSummaries = []
