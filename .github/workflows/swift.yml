@@ -6,20 +6,63 @@ on:
   pull_request:
     branches: [main]
 
+# Least privilege: this workflow only reads repository contents.
+permissions:
+  contents: read
+
+# A new push to the same ref cancels its superseded runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    runs-on: macos-latest
-
+  build:
+    name: Build
+    # Pinned runner image: macos-latest moves under us when GitHub shifts the
+    # default label; the Xcode toolchain is the image default for macos-15.
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - name: Show Xcode version
-      run: xcode-select -p && xcodebuild -version
+      - name: Show Xcode version
+        run: xcode-select -p && xcodebuild -version
 
-    - name: Run tests
-      run: |
-        xcodebuild clean build test \
-          -scheme 'FolderSizeVisualizerTests' \
-          -destination 'platform=macOS' \
-          -enableCodeCoverage YES \
-          ONLY_ACTIVE_ARCH=NO
+      - name: Cache DerivedData
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: deriveddata-macos-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
+          restore-keys: deriveddata-macos-
+
+      - name: Build
+        run: |
+          xcodebuild build \
+            -scheme 'FolderSizeVisualizer' \
+            -destination 'platform=macOS' \
+            ONLY_ACTIVE_ARCH=NO
+
+  test:
+    name: Test
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore DerivedData cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: deriveddata-macos-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
+          restore-keys: deriveddata-macos-
+
+      # No `clean` and no `-enableCodeCoverage`: the DerivedData cache makes
+      # clean counterproductive, and coverage had no consumer (upload or
+      # removal is a separate decision).
+      - name: Run tests
+        run: |
+          xcodebuild test \
+            -scheme 'FolderSizeVisualizerTests' \
+            -destination 'platform=macOS' \
+            ONLY_ACTIVE_ARCH=NO
