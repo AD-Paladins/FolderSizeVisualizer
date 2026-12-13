@@ -15,12 +15,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Runner policy: pin the latest STABLE major images, not the floating
+# macos-latest (it drifts when GitHub moves the label, and Xcode-based
+# images pair one Xcode major with its matching OS: Xcode 26.x actool
+# crashes on macOS 15 runners with IBPlatformToolFailureException).
+# Bump these labels when a new major image goes GA; Dependabot does not
+# track runner labels.
 jobs:
   build:
     name: Build
-    # Pinned runner image: macos-latest moves under us when GitHub shifts the
-    # default label; the Xcode toolchain is the image default for macos-15.
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,8 +36,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: deriveddata-macos-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
-          restore-keys: deriveddata-macos-
+          key: deriveddata-xcode-27-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
+          restore-keys: deriveddata-xcode-27-
 
       - name: Build
         run: |
@@ -48,7 +52,7 @@ jobs:
     # swift-format clean. Pre-existing repo drift (~6.7k violations) is not
     # gated; a full reformat is a separate, explicit decision.
     if: github.event_name == 'pull_request'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,26 +63,26 @@ jobs:
         run: scripts/lint-changed.sh "origin/${{ github.base_ref }}"
 
   test:
-    name: Test (Xcode ${{ matrix.xcode }})
+    name: Test (${{ matrix.os }})
     needs: build
-    runs-on: macos-15
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: true
       matrix:
-        xcode: ["16.4", "26.3"]
+        # xcode-27: macOS 27 + Xcode 27.2 (latest stable).
+        # macos-26: macOS 26 + Xcode 26.6 default (previous major).
+        os: [macos-26, xcode-27]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Select Xcode ${{ matrix.xcode }}
-        run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app && xcodebuild -version
-
-      - name: Restore DerivedData cache
+      # Cache key includes the image: DerivedData is toolchain-specific.
+      - name: Cache DerivedData
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: deriveddata-macos-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
-          restore-keys: deriveddata-macos-
+          key: deriveddata-${{ matrix.os }}-${{ hashFiles('FolderSizeVisualizer.xcodeproj/project.pbxproj') }}
+          restore-keys: deriveddata-${{ matrix.os }}-
 
       # No `clean` and no `-enableCodeCoverage`: the DerivedData cache makes
       # clean counterproductive, and coverage had no consumer (upload or
