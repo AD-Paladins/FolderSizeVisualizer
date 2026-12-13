@@ -56,7 +56,7 @@ actor NodeJSArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: cachePath)
         let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .nodeJS,
             artifactType: "npm Cache",
             sizeBytes: size,
@@ -79,7 +79,7 @@ actor NodeJSArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: cachePath)
         let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .nodeJS,
             artifactType: "Yarn Cache",
             sizeBytes: size,
@@ -136,7 +136,7 @@ actor DockerArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: dataPath)
         let lastUsed = await fileHelper.lastAccessDate(at: dataPath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .docker,
             artifactType: "Docker Data",
             sizeBytes: size,
@@ -165,7 +165,7 @@ actor HomebrewArtifactDetector: ArtifactDetector {
             let dependencies = await fetchInstalledDependencies()
             let artifact = dependencies.isEmpty
                 ? cacheArtifact
-                : await cacheArtifact.applying(homebrewDependencies: dependencies)
+                : cacheArtifact.applying(homebrewDependencies: dependencies)
             artifacts.append(artifact)
         }
         
@@ -233,7 +233,7 @@ actor HomebrewArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: cellarPath)
         let lastUsed = await fileHelper.lastAccessDate(at: cellarPath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .homebrew,
             artifactType: "Cellar",
             sizeBytes: size,
@@ -303,7 +303,7 @@ actor PythonArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: cachePath)
         let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .python,
             artifactType: "pip Cache",
             sizeBytes: size,
@@ -326,7 +326,7 @@ actor PythonArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: cachePath)
         let lastUsed = await fileHelper.lastAccessDate(at: cachePath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .python,
             artifactType: "Poetry Cache",
             sizeBytes: size,
@@ -388,7 +388,7 @@ actor RustArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: registryPath)
         let lastUsed = await fileHelper.lastAccessDate(at: registryPath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .rust,
             artifactType: "Cargo Registry",
             sizeBytes: size,
@@ -411,7 +411,7 @@ actor RustArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: gitPath)
         let lastUsed = await fileHelper.lastAccessDate(at: gitPath)
         
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .rust,
             artifactType: "Cargo Git Cache",
             sizeBytes: size,
@@ -461,7 +461,7 @@ actor AndroidArtifactDetector: ArtifactDetector {
         let size = await fileHelper.directorySize(at: sdkPath)
         let lastUsed = await fileHelper.lastAccessDate(at: sdkPath)
         
-        let artifact = await DeveloperArtifact(
+        let artifact = DeveloperArtifact(
             toolName: .androidSDK,
             artifactType: "Android SDK",
             sizeBytes: size,
@@ -490,7 +490,7 @@ actor AndroidArtifactDetector: ArtifactDetector {
             let size = await fileHelper.directorySize(at: avdDir)
             let lastUsed = await fileHelper.lastAccessDate(at: avdDir)
             
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .androidSDK,
                 artifactType: "Android Virtual Device",
                 sizeBytes: size,

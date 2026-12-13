@@ -254,7 +254,7 @@ actor VenvArtifactDetector: ArtifactDetector {
             rebuildEstimate = "Recreate + pip install \(info.packages.count) package(s)"
         }
 
-        return await DeveloperArtifact(
+        return DeveloperArtifact(
             toolName: .venv,
             artifactType: "Virtual Environment",
             sizeBytes: size,
