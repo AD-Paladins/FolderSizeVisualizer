@@ -135,3 +135,35 @@ Rama creada por error. Idea: exportar el scan a PDF con `ImageRenderer`/`PDFPage
 - [ ] Workflows/agents corregidos (M2/M3)
 - [ ] Cosméticos (B1/B2/M1)
 - [ ] PDF export: descartado
+
+---
+
+## Follow-ups de la review manual — lentes 3 (resilience) y 4 (readability)
+
+Rango revisado: `cf4ad8d..origin/main` (merge de #26, #20, #25 + hardening de CI).
+Las lentes 1 (reliability) y 2 (risk) ya reportaron sus hallazgos (RL-M-*, RS-M-*);
+los follow-ups RL-M-001/002 y RS-M-001/002 quedaron cerrados en #31.
+
+Fortalezas observadas en la lente 3: `MonotonicProgress` evita que la barra retroceda;
+`withThrowingTaskGroup` propaga cancelación en vez de commitear un scan parcial como
+éxito; el orden determinista de summaries está pineado por test.
+
+### RES-M-001 (SUGGESTION) — fallos por detector invisibles en la UI
+
+`ArtifactScanService.scanAll` traga los errores por detector (`print` + `nil`): un
+detector que falla deja el resultado parcial como éxito silencioso; el usuario no puede
+distinguir "no instalado" de "el escaneo falló". El comportamiento es intencional
+(JD-20-002, cubierto por test). Propuesta: exponer errores por detector en `ScanResult`
+(p. ej. `detectorErrors: [String]`) para que la UI pueda mostrarlos.
+
+### RES-M-002 (SUGGESTION) — canal de diagnóstico solo stdout
+
+Todos los diagnósticos del scan van a `print`; en una máquina de usuario no queda log
+post-mortem de un scan fallido. Propuesta (baja prioridad): canal de log estructurado
+mínimo (OSLog o archivo) si algún día se quiere depurar scans ajenos.
+
+### Lente 4 (readability): sin findings
+
+Los modificadores de accesibilidad usan literales ingleses y `accessibilityHidden` en
+elementos decorativos; el árbol de docs quedó normalizado y linheado; el ratchet de
+lint está documentado en `standards/ci.md`.
