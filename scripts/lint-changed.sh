@@ -18,14 +18,19 @@ while IFS= read -r file; do
               start = b[1] + 0; count = (b[2] == "" ? 1 : b[2] + 0);
               for (i = 0; i < count; i++) print start + i }')
   [ -n "$ranges" ] || continue
-  violations=$(xcrun swift-format lint "$file" 2>&1 \
-    | awk -v ranges="$ranges" '
-        BEGIN { split(ranges, r, "\n"); for (i in r) if (r[i] != "") ok[r[i] + 0] = 1 }
+  # ranges goes through ENVIRON: awk -v rejects embedded newlines.
+  if ! violations=$(RANGES="$ranges" xcrun swift-format lint "$file" 2>&1 \
+    | awk '
+        BEGIN { n = split(ENVIRON["RANGES"], r, "\n"); for (i = 1; i <= n; i++) if (r[i] != "") ok[r[i] + 0] = 1 }
         { n = index($0, ":"); if (n == 0) next;
           rest = substr($0, n + 1); m = index(rest, ":");
           if (m == 0) next;
           line = substr(rest, 1, m - 1) + 0;
-          if (line in ok) print }')
+          if (line in ok) print }'); then
+    echo "lint gate: violation analysis failed for $file" >&2
+    fail=1
+    continue
+  fi
   if [ -n "$violations" ]; then
     echo "lint gate: violations on changed lines in $file:" >&2
     echo "$violations" >&2
