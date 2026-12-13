@@ -42,13 +42,36 @@ jobs:
             -destination 'platform=macOS' \
             ONLY_ACTIVE_ARCH=NO
 
+  lint:
+    name: Lint
+    # Ratchet gate: only lines added or changed against the base ref must be
+    # swift-format clean. Pre-existing repo drift (~6.7k violations) is not
+    # gated; a full reformat is a separate, explicit decision.
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Lint changed lines
+        run: scripts/lint-changed.sh "origin/${{ github.base_ref }}"
+
   test:
-    name: Test
+    name: Test (Xcode ${{ matrix.xcode }})
     needs: build
     runs-on: macos-15
     timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        xcode: ["16.4", "26.3"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode ${{ matrix.xcode }}
+        run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app && xcodebuild -version
 
       - name: Restore DerivedData cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
