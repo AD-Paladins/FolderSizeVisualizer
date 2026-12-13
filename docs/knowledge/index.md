@@ -34,6 +34,7 @@
 | AppKit (bridge) | `architecture/swiftui-uikit-bridge.md` | ✅ |
 | Testing | `standards/testing.md` | ✅ |
 | Accessibility | `standards/accessibility.md` | ⚠️ reflects limited current state |
+| CI | `standards/ci.md` | ✅ |
 
 > UIKit standards (`uikit-legacy.md`) are not applicable — this is a macOS app.
 
