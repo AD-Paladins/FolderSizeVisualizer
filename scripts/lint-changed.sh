@@ -19,8 +19,9 @@ while IFS= read -r file; do
               for (i = 0; i < count; i++) print start + i }')
   [ -n "$ranges" ] || continue
   # ranges goes through ENVIRON: awk -v rejects embedded newlines.
-  if ! violations=$(RANGES="$ranges" xcrun swift-format lint "$file" 2>&1 \
-    | awk '
+  # RANGES must bind to awk, not to xcrun: put the assignment on awk's side.
+  if ! violations=$(xcrun swift-format lint "$file" 2>&1 \
+    | RANGES="$ranges" awk '
         BEGIN { n = split(ENVIRON["RANGES"], r, "\n"); for (i = 1; i <= n; i++) if (r[i] != "") ok[r[i] + 0] = 1 }
         { n = index($0, ":"); if (n == 0) next;
           rest = substr($0, n + 1); m = index(rest, ":");
