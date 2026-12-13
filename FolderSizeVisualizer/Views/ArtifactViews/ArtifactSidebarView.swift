@@ -240,6 +240,7 @@ struct ToolSidebarRow: View {
                 .frame(width: 32, height: 32)
                 .background(isSelected ? Color.accentColor : Color.secondary.opacity(0.1))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                .accessibilityHidden(true)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(summary.tool.displayName)

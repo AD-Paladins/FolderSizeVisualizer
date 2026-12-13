@@ -396,7 +396,6 @@ struct DocumentationLinkRow: View {
                     .foregroundColor(.secondary)
                     .accessibilityHidden(true)
             }
-            .accessibilityElement(children: .combine)
             .padding(8)
             .background(Color(NSColor.controlBackgroundColor))
             .cornerRadius(6)

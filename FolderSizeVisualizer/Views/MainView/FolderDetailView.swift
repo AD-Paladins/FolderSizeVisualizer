@@ -118,7 +118,6 @@ struct FolderDetailView: View {
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)
                             }
-                            .accessibilityElement(children: .combine)
                         }
                         .buttonStyle(.plain)
                         .padding(8)
@@ -135,10 +134,9 @@ struct FolderDetailView: View {
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)
                             }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityHint("Copies the folder path to the clipboard")
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHint("Copies the folder path to the clipboard")
                         .padding(8)
                         .background(.quaternary.opacity(0.5),in: RoundedRectangle(cornerRadius: 8))
                     }
