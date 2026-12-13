@@ -62,6 +62,19 @@ jobs:
       - name: Lint changed lines
         run: scripts/lint-changed.sh "origin/${{ github.base_ref }}"
 
+  docs-lint:
+    name: Docs lint
+    # Blocking gate: docs/**/*.md must be markdownlint-clean with the repo
+    # config (.markdownlint.jsonc). The knowledge tree was brought to zero
+    # violations in this PR, so the gate is blocking from day one.
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: markdownlint-cli2
+        run: npx -y markdownlint-cli2 "docs/**/*.md"
+
   test:
     name: Test (${{ matrix.os }})
     needs: build
