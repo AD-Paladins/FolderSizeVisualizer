@@ -60,11 +60,16 @@ explicit decision.
   runners). Runnable locally.
 - **Merge queue, CODEOWNERS, layered PR/merge gates**: solo-maintainer repo;
   they add ceremony without contention to manage.
-- **Warnings-as-errors**: 40 pre-existing `UnnecessaryEffectMarker` warnings
-  (redundant `await` on non-async calls) across four detector files under
-  `FolderSizeVisualizer/Services/ArtifactDetectors/Detectors/`. Adopt
-  `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` only after a cleanup PR removes them;
-  a gate that is red on day one is theater.
+- **Warnings-as-errors**: ENABLED for the app target via
+  `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` in its build configurations
+  (`project.pbxproj`, Debug and Release). The 21 redundant `await`s
+  (`UnnecessaryEffectMarker`) across the four detector files under
+  `FolderSizeVisualizer/Services/ArtifactDetectors/Detectors/` were removed
+  in the cleanup PR; the app target now compiles with zero warnings.
+  The test target is deliberately excluded: its diagnostics (key paths to
+  MainActor-isolated properties, `Thread.sleep` in async contexts) are a
+  separate refactor, not guardrail scope. A gate that is red on day one is
+  theater.
 
 ## Branch protection and repo settings
 

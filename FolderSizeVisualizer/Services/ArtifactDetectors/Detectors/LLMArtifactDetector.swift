@@ -73,7 +73,7 @@ actor LLMArtifactDetector: ArtifactDetector {
         Safe to delete — models can be re-pulled with `ollama pull <name>`.
         """
 
-        let artifact = await DeveloperArtifact(
+        let artifact = DeveloperArtifact(
             toolName: .localLLMs,
             artifactType: "Ollama Models",
             sizeBytes: totalSize,
@@ -105,7 +105,7 @@ actor LLMArtifactDetector: ArtifactDetector {
             let categorySize = await fileHelper.directorySize(at: categoryDir)
             let lastUsed = await fileHelper.lastAccessDate(at: categoryDir)
 
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .localLLMs,
                 artifactType: "HuggingFace Cache",
                 sizeBytes: categorySize,
@@ -140,7 +140,7 @@ actor LLMArtifactDetector: ArtifactDetector {
             let lastUsed = await fileHelper.lastAccessDate(at: modelDir)
             let modelName = modelDir.lastPathComponent
 
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .localLLMs,
                 artifactType: "MLX Model",
                 sizeBytes: size,
@@ -175,7 +175,7 @@ actor LLMArtifactDetector: ArtifactDetector {
             let lastUsed = await fileHelper.lastAccessDate(at: modelDir)
             let modelName = modelDir.lastPathComponent
 
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .localLLMs,
                 artifactType: "LM Studio Model",
                 sizeBytes: size,
@@ -208,7 +208,7 @@ actor LLMArtifactDetector: ArtifactDetector {
             let lastUsed = await fileHelper.lastAccessDate(at: modelDir)
             let modelName = modelDir.lastPathComponent
 
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .localLLMs,
                 artifactType: "Custom LLM",
                 sizeBytes: size,

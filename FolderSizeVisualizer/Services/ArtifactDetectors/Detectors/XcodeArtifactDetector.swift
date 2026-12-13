@@ -64,7 +64,7 @@ actor XcodeArtifactDetector: ArtifactDetector {
             let size = await fileHelper.directorySize(at: projectDir)
             let lastUsed = await fileHelper.lastAccessDate(at: projectDir)
             
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .xcode,
                 artifactType: "DerivedData",
                 sizeBytes: size,
@@ -102,7 +102,7 @@ actor XcodeArtifactDetector: ArtifactDetector {
                 let size = await fileHelper.directorySize(at: archive)
                 let lastUsed = await fileHelper.modificationDate(at: archive)
                 
-                let artifact = await DeveloperArtifact(
+                let artifact = DeveloperArtifact(
                     toolName: .xcode,
                     artifactType: "Archive",
                     sizeBytes: size,
@@ -137,7 +137,7 @@ actor XcodeArtifactDetector: ArtifactDetector {
             let size = await fileHelper.directorySize(at: versionDir)
             let lastUsed = await fileHelper.lastAccessDate(at: versionDir)
             
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .xcode,
                 artifactType: "Device Support",
                 sizeBytes: size,
@@ -171,7 +171,7 @@ actor XcodeArtifactDetector: ArtifactDetector {
             let size = await fileHelper.directorySize(at: deviceDir)
             let lastUsed = await fileHelper.lastAccessDate(at: deviceDir)
             
-            let artifact = await DeveloperArtifact(
+            let artifact = DeveloperArtifact(
                 toolName: .xcode,
                 artifactType: "Device Logs",
                 sizeBytes: size,
