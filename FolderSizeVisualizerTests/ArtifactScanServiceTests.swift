@@ -165,4 +165,47 @@ final class ArtifactScanServiceTests: XCTestCase {
 
         XCTAssertGreaterThanOrEqual(result.toolSummaries.count, 1)
     }
+
+    // RES-M-001: a failing detector must not only keep the scan alive
+    // (JD-20-002); its failure has to remain visible to the UI layer.
+    @MainActor
+    func testDetectorErrorsAreSurfacedInScanResult() async throws {
+        func fakeArtifact(for tool: DeveloperTool) -> DeveloperArtifact {
+            DeveloperArtifact(
+                toolName: tool,
+                artifactType: "fake",
+                sizeBytes: 10,
+                safeToDelete: true,
+                riskLevel: .safe,
+                rebuildCostEstimate: "none",
+                explanationText: "fake",
+                underlyingPaths: []
+            )
+        }
+
+        let broken = FakeDetector(tool: .xcode, failsWithError: true)
+        let docker = FakeDetector(tool: .docker, artifacts: [fakeArtifact(for: .docker)])
+        let service = ArtifactScanService(detectors: [broken, docker])
+        let recorder = ProgressRecorder()
+
+        let result = try await service.scanAll(progress: handler(recorder))
+
+        XCTAssertEqual(result.detectorErrors.count, 1)
+        XCTAssertTrue(
+            result.detectorErrors.first?.contains("Xcode") == true,
+            "the surfaced error must name the failing tool: \(result.detectorErrors)"
+        )
+        XCTAssertEqual(result.toolSummaries.map(\.tool), [.docker, .simulatorCleaner])
+    }
+
+    @MainActor
+    func testHealthyScanSurfacesNoDetectorErrors() async throws {
+        let docker = FakeDetector(tool: .docker, artifacts: [])
+        let service = ArtifactScanService(detectors: [docker])
+        let recorder = ProgressRecorder()
+
+        let result = try await service.scanAll(progress: handler(recorder))
+
+        XCTAssertTrue(result.detectorErrors.isEmpty)
+    }
 }

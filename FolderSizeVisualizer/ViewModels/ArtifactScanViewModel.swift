@@ -21,6 +21,10 @@ final class ArtifactScanViewModel {
     /// Last scan or rescan failure message, for UI surfacing. Cleared when a
     /// new scan starts or a rescan succeeds. Not set for cancellations.
     var lastScanError: String?
+    /// Per-detector failure messages from the last completed scan (RES-M-001).
+    /// Empty on a healthy scan; the scan itself still completes when a
+    /// detector fails, so this is what makes the partiality visible.
+    var lastScanDetectorErrors: [String] = []
     
     var totalSize: Int64 = 0
     var totalSafeToDelete: Int64 = 0
@@ -106,6 +110,7 @@ final class ArtifactScanViewModel {
         selectedArtifact = nil
         
         lastScanError = nil
+        lastScanDetectorErrors = []
 
         let scanID = UUID()
         activeScanID = scanID
@@ -123,6 +128,7 @@ final class ArtifactScanViewModel {
             do {
                 let result = try await scanService.scanAll(progress: progressHandler)
                 guard self.activeScanID == scanID else { return }
+                self.lastScanDetectorErrors = result.detectorErrors
                 
                 print("✅ Scan completed: \(result.toolSummaries.count) tools found")
                 for summary in result.toolSummaries {
@@ -146,6 +152,7 @@ final class ArtifactScanViewModel {
                 print("❌ Scan error: \(error)")
                 self.toolSummaries = []
                 self.lastScanError = error.localizedDescription
+                self.lastScanDetectorErrors = []
             }
             
             self.isScanning = false

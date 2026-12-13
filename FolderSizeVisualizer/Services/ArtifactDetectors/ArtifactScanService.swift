@@ -6,6 +6,14 @@
 //
 
 import Foundation
+import os
+
+/// Structured scan diagnostics (RES-M-002): the unified log keeps a
+/// post-mortem trace of a scan on a user machine, unlike stdout prints.
+private nonisolated let scanLog = Logger(
+    subsystem: "com.andrespaladines.folder.size.visualizer",
+    category: "ArtifactScan"
+)
 
 /// Lock-guarded monotonic progress emitter shared by concurrent detector tasks.
 /// Emmissions never decrease, so the UI progress bar cannot jump backwards
@@ -17,6 +25,13 @@ private actor MonotonicProgress {
         last = max(last, value)
         return last
     }
+}
+
+/// Outcome of one detector task. `summary` on success, `error` on failure;
+/// skipped or artifact-less detectors carry neither (RES-M-001).
+private struct DetectorOutcome: Sendable {
+    var summary: ToolArtifactSummary?
+    var error: String?
 }
 
 actor ArtifactScanService {
@@ -57,6 +72,10 @@ actor ArtifactScanService {
         let totalSize: Int64
         let totalSafeToDelete: Int64
         let scanDate: Date
+        /// Per-detector failure messages (RES-M-001). Empty on a healthy
+        /// scan. The scan still completes when a detector fails (JD-20-002);
+        /// this keeps the failure visible to the UI layer instead of silent.
+        let detectorErrors: [String]
         
         var formattedTotalSize: String {
             ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file)
@@ -191,8 +210,10 @@ actor ArtifactScanService {
         // complete their slice immediately so the bar cannot stall on them.
         await progress(0.0, "Scanning developer tools...")
         
+        var detectorErrors: [String] = []
+
         do {
-            try await withThrowingTaskGroup(of: ToolArtifactSummary?.self) { group in
+            try await withThrowingTaskGroup(of: DetectorOutcome.self) { group in
                 for (index, detector) in detectors.enumerated() {
                     let tool = detector.tool
                     let toolName = await tool.displayName
@@ -207,12 +228,14 @@ actor ArtifactScanService {
 
                             let isInstalled = await detector.isToolInstalled()
 
-                            print("🔍 Checking \(toolName): \(isInstalled ? "✅ installed" : "⏭️  not installed")")
+                            scanLog.debug(
+                                "Checking \(toolName, privacy: .public): installed=\(isInstalled, privacy: .public)"
+                            )
 
                             guard isInstalled else {
                                 let emitted = await progressCounter.emit(sliceStart + sliceWidth)
                                 await progress(emitted, "Skipping \(toolName) (not installed)")
-                                return nil
+                                return DetectorOutcome()
                             }
 
                             let artifacts = try await detector.detect { subProgress, subMessage in
@@ -221,33 +244,48 @@ actor ArtifactScanService {
                             }
 
                             if !artifacts.isEmpty {
-                                print("  ✅ Found \(artifacts.count) artifacts for \(toolName)")
-                                return await ToolArtifactSummary(tool: tool, artifacts: artifacts)
+                                scanLog.info(
+                                    "Found \(artifacts.count, privacy: .public) artifacts for \(toolName, privacy: .public)"
+                                )
+                                let summary = await ToolArtifactSummary(
+                                    tool: tool,
+                                    artifacts: artifacts
+                                )
+                                return DetectorOutcome(summary: summary)
                             } else {
-                                print("  ⚠️  No artifacts found for \(toolName)")
-                                return nil
+                                scanLog.info("No artifacts found for \(toolName, privacy: .public)")
+                                return DetectorOutcome()
                             }
                         } catch let cancellation as CancellationError {
                             // Propagate cancellation so the group aborts instead of
                             // committing a partial scan as a success.
                             throw cancellation
                         } catch {
-                            // Log error but continue with other detectors
-                            print("  ❌ Error scanning \(toolName): \(error)")
-                            return nil
+                            // Log error but continue with other detectors; surface
+                            // it in the result so the UI is not silently partial.
+                            let failure = error.localizedDescription
+                            scanLog.error(
+                                "Error \(toolName, privacy: .public): \(failure, privacy: .public)"
+                            )
+                            let errorMessage = "\(toolName): \(failure)"
+                            return DetectorOutcome(error: errorMessage)
                         }
                     }
                 }
 
-                for try await summary in group {
-                    if let summary {
+                for try await outcome in group {
+                    if let summary = outcome.summary {
                         allToolSummaries.append(summary)
-                        print("  ✅ Completed \(await summary.tool.displayName)")
+                        let completedName = await summary.tool.displayName
+                        scanLog.info("Completed \(completedName, privacy: .public)")
+                    }
+                    if let error = outcome.error {
+                        detectorErrors.append(error)
                     }
                 }
             }
         } catch {
-            print("❌ Scan aborted: \(error)")
+            scanLog.error("Scan aborted: \(error.localizedDescription, privacy: .public)")
             throw error
         }
         
@@ -271,7 +309,8 @@ actor ArtifactScanService {
             },
             totalSize: totalSize,
             totalSafeToDelete: totalSafeToDelete,
-            scanDate: Date()
+            scanDate: Date(),
+            detectorErrors: detectorErrors
         )
         
         cachedResult = result
