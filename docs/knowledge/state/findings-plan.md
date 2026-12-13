@@ -182,3 +182,8 @@ lint está documentado en `standards/ci.md`.
 - **Próximo release**: commit de bump de `MARKETING_VERSION` → `git tag vX.Y.Z` →
   `git push origin vX.Y.Z`; el workflow de release construye, zippea y publica con notas
   generadas + preámbulo. Mantenerlo sin `--prerelease` para que sea el "Latest".
+- **Nota cross-repo (2026-12-13)**: la sesión de SwiftyCitizen quedó cerrada — CI endurecido
+  (PR #31), integración de SwiftyCitizenCore (PR #30) y Judgment Day APPROVED (PRs #33/#34).
+  Pendientes de ese repo: toggles de security baseline en UI (`docs/standards/security-baseline.md`)
+  y follow-ups informativos del JD (`docs/audit/judgment-day-pr30-ledger.md`). FSV sigue limpio:
+  0 PRs abiertos, un solo worktree en `main`.
