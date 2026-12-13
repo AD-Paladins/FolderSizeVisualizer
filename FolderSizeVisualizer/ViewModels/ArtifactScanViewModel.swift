@@ -18,6 +18,9 @@ final class ArtifactScanViewModel {
     var progress: Double = 0
     var currentScanItem: String = ""
     var scanDate: Date?
+    /// Last scan or rescan failure message, for UI surfacing. Cleared when a
+    /// new scan starts or a rescan succeeds. Not set for cancellations.
+    var lastScanError: String?
     
     var totalSize: Int64 = 0
     var totalSafeToDelete: Int64 = 0
@@ -54,6 +57,10 @@ final class ArtifactScanViewModel {
     
     private let scanService = ArtifactScanService()
     private var scanTask: Task<Void, Never>?
+    /// Identity of the scan whose state updates are still authoritative.
+    /// A superseded or cancelled task's closures compare against it and
+    /// bail out instead of writing stale state (RL-M-001).
+    private var activeScanID: UUID?
     
     // MARK: - Computed Properties
     
@@ -98,11 +105,16 @@ final class ArtifactScanViewModel {
         selectedTool = nil
         selectedArtifact = nil
         
+        lastScanError = nil
+        
+        let scanID = UUID()
+        activeScanID = scanID
         scanTask = Task { [weak self] in
             guard let self else { return }
 
             let progressHandler: @Sendable (Double, String) async -> Void = { value, itemName in
                 await MainActor.run {
+                    guard self.activeScanID == scanID else { return }
                     self.progress = value
                     self.currentScanItem = itemName
                 }
@@ -110,6 +122,7 @@ final class ArtifactScanViewModel {
             
             do {
                 let result = try await scanService.scanAll(progress: progressHandler)
+                guard self.activeScanID == scanID else { return }
                 
                 print("✅ Scan completed: \(result.toolSummaries.count) tools found")
                 for summary in result.toolSummaries {
@@ -125,8 +138,14 @@ final class ArtifactScanViewModel {
                 // User cancelled: keep the current state untouched.
                 print("ℹ️ Scan cancelled")
             } catch {
+                guard self.activeScanID == scanID else { return }
+                if error is CancellationError {
+                    // cancelScan() already cleared isScanning; stay silent.
+                    return
+                }
                 print("❌ Scan error: \(error)")
                 self.toolSummaries = []
+                self.lastScanError = error.localizedDescription
             }
             
             self.isScanning = false
@@ -140,11 +159,16 @@ final class ArtifactScanViewModel {
         progress = 0
         currentScanItem = "Rescanning \(tool.displayName)..."
         
+        lastScanError = nil
+        
+        let scanID = UUID()
+        activeScanID = scanID
         scanTask = Task { [weak self] in
             guard let self else { return }
 
             let progressHandler: @Sendable (Double, String) async -> Void = { value, itemName in
                 await MainActor.run {
+                    guard self.activeScanID == scanID else { return }
                     self.progress = value
                     self.currentScanItem = itemName
                 }
@@ -152,6 +176,7 @@ final class ArtifactScanViewModel {
             
             do {
                 if let summary = try await scanService.scanTool(tool, progress: progressHandler) {
+                    guard self.activeScanID == scanID else { return }
                     // Update or add the tool summary
                     if let index = self.toolSummaries.firstIndex(where: { $0.tool == tool }) {
                         self.toolSummaries[index] = summary
@@ -165,7 +190,12 @@ final class ArtifactScanViewModel {
                     self.selectedTool = self.toolSummaries.first?.tool
                 }
             } catch {
+                guard self.activeScanID == scanID else { return }
+                if error is CancellationError {
+                    return
+                }
                 print("Rescan error for \(tool.displayName): \(error)")
+                self.lastScanError = error.localizedDescription
             }
             
             self.isScanning = false
@@ -175,6 +205,7 @@ final class ArtifactScanViewModel {
     func cancelScan() {
         scanTask?.cancel()
         scanTask = nil
+        activeScanID = nil
         isScanning = false
     }
     
