@@ -167,3 +167,18 @@ mínimo (OSLog o archivo) si algún día se quiere depurar scans ajenos.
 Los modificadores de accesibilidad usan literales ingleses y `accessibilityHidden` en
 elementos decorativos; el árbol de docs quedó normalizado y linheado; el ratchet de
 lint está documentado en `standards/ci.md`.
+
+## Pendientes operativos (registrados 2026-12-13)
+
+- **Baseline de seguridad (verificar en UI)**: secret scanning, push protection y
+  Dependabot security updates quedaron verificados habilitados vía API el 2026-12-13;
+  el toggle de dependency graph no tiene endpoint REST para repos públicos y debe
+  confirmarse en Settings → Code security and analysis. El endpoint
+  `security_and_analysis` devuelve 404 con los scopes actuales del token; re-verificar
+  con `gh api repos/AD-Paladins/FolderSizeVisualizer/security_and_analysis` tras
+  `gh auth refresh` con scope de admin.
+- **JD-25-008**: decidir si `docs/knowledge/standards/accessibility.md:5` sobreestima la
+  cobertura de accesibilidad; cerrar el ítem o corregir el documento.
+- **Próximo release**: commit de bump de `MARKETING_VERSION` → `git tag vX.Y.Z` →
+  `git push origin vX.Y.Z`; el workflow de release construye, zippea y publica con notas
+  generadas + preámbulo. Mantenerlo sin `--prerelease` para que sea el "Latest".
