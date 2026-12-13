@@ -127,6 +127,7 @@ final class ArtifactScanServiceTests: XCTestCase {
 
     // JD-20-006: equal-size summaries keep a deterministic order (size desc,
     // then tool rawValue asc), independent of task-completion order.
+    @MainActor
     func testEqualSizeSummariesKeepDeterministicOrder() async throws {
         func fakeArtifact(for tool: DeveloperTool) -> DeveloperArtifact {
             DeveloperArtifact(

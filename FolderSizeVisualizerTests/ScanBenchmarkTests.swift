@@ -36,7 +36,7 @@ struct ScanBenchmarkTests {
             try fm.createDirectory(at: sub, withIntermediateDirectories: true)
             for j in 0..<fileCountPerFolder {
                 let data = Data(repeating: 0, count: Int(bytesPerFile))
-                try await data.write(to: sub.appendingPathComponent("file-\(j).bin"))
+                try data.write(to: sub.appendingPathComponent("file-\(j).bin"))
                 totalFiles += 1
             }
         }
@@ -71,7 +71,7 @@ struct ScanBenchmarkTests {
         // --- Sequential: sum of all detectors ---
         let seqStart = DispatchTime.now().uptimeNanoseconds
         for _ in 0..<detectorCount {
-            Thread.sleep(forTimeInterval: Double(workPerDetectorNs) / 1_000_000_000)
+            try await Task.sleep(nanoseconds: workPerDetectorNs)
         }
         let seqMs = (DispatchTime.now().uptimeNanoseconds - seqStart) / 1_000_000
 
@@ -80,7 +80,7 @@ struct ScanBenchmarkTests {
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<detectorCount {
                 group.addTask {
-                    Thread.sleep(forTimeInterval: Double(workPerDetectorNs) / 1_000_000_000)
+                    try? await Task.sleep(nanoseconds: workPerDetectorNs)
                 }
             }
         }
